@@ -222,7 +222,7 @@ class Upload implements MiddlewareInterface
                 $directory = '';
         }
 
-        return preg_replace('#[^0-9a-zA-Z\-\.]#', '_', $directory);
+        return preg_replace('#[^0-9a-zA-Z\-.]#', '_', $directory);
     }
 
     protected function checkUploadConfig(): void
@@ -288,7 +288,7 @@ class Upload implements MiddlewareInterface
             $filename = $_FILES['file']['name'];
         }
 
-        return preg_replace('#[^\w\._]+#', '_', $filename);
+        return preg_replace('#[^\w._]+#', '_', $filename);
     }
 
     /**
