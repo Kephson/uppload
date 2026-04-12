@@ -420,7 +420,7 @@ class Upload implements MiddlewareInterface
      * @param mixed $filePath
      * @param string $key
      */
-    protected function updateDataInSession($filePath, string $key = 'files'): void
+    protected function updateDataInSession(mixed $filePath, string $key = 'files'): void
     {
         $currentData = $this->getSessionData($key);
 
