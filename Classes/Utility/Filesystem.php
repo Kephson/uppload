@@ -64,7 +64,7 @@ class Filesystem
      * @return string
      * @throws Exception
      */
-    public static function getRandomDirName($length = 10): string
+    public static function getRandomDirName(int $length = 10): string
     {
         $set = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIKLMNPQRSTUVWXYZ0123456789';
         $string = '';

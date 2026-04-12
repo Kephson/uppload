@@ -73,7 +73,7 @@ class Upload implements MiddlewareInterface
             return $handler->handle($request);
         }
         if ($request->getMethod() !== 'POST') {
-            throw new InvalidArgumentException('No file submitted.');
+            throw new InvalidArgumentException('No file submitted.', 7886729332);
         }
         try {
             $this->config = $this->getUploadConfig();
@@ -145,11 +145,12 @@ class Upload implements MiddlewareInterface
 
     /**
      * Handles incoming upload requests.
+     * @throws Exception
      */
-    public function handleUpload()
+    public function handleUpload(): void
     {
         if (!count($this->config)) {
-            throw new InvalidArgument\InvalidConfigurationException('Configuration record not found or invalid.');
+            throw new InvalidArgument\InvalidConfigurationException('Configuration record not found or invalid.', 7981491775);
         }
 
         $this->processConfig();
@@ -157,7 +158,7 @@ class Upload implements MiddlewareInterface
 
         // Check for valid FE user
         if ($this->config['feuser_required'] && empty($this->getFeUser()->user['username'])) {
-            throw new AuthenticationException('TYPO3 user session invalid.');
+            throw new AuthenticationException('TYPO3 user session invalid.', 2275184029);
         }
 
         // One file or chunked?
@@ -224,14 +225,14 @@ class Upload implements MiddlewareInterface
         return preg_replace('#[^0-9a-zA-Z\-\.]#', '_', $directory);
     }
 
-    protected function checkUploadConfig()
+    protected function checkUploadConfig(): void
     {
         if ((string)$this->config['extensions'] === '') {
-            throw new InvalidArgument\InvalidConfigurationException('Missing allowed file extension configuration.');
+            throw new InvalidArgument\InvalidConfigurationException('Missing allowed file extension configuration.', 4166663264);
         }
 
         if (!Filesystem::isPathValid($this->config['upload_path'])) {
-            throw new InvalidArgument\InvalidUploadDirectoryException('Upload directory not valid.');
+            throw new InvalidArgument\InvalidUploadDirectoryException('Upload directory not valid.', 9682925034);
         }
     }
 
@@ -258,7 +259,7 @@ class Upload implements MiddlewareInterface
      * @return void
      * @throws ResourceDoesNotExistException
      */
-    protected function processConfig()
+    protected function processConfig(): void
     {
         // Make sure FAL references work
         $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
@@ -277,7 +278,7 @@ class Upload implements MiddlewareInterface
      *
      * @return string
      */
-    protected function getFileName()
+    protected function getFileName(): string
     {
         $filename = uniqid('file_', true);
 
@@ -298,8 +299,9 @@ class Upload implements MiddlewareInterface
      * @param bool $obscure
      *
      * @return string
+     * @throws Exception
      */
-    protected function getUploadDir($path, $subDirectory = '', $obscure = false)
+    protected function getUploadDir(string $path, string $subDirectory = '', bool $obscure = false): string
     {
         if ($this->chunkedUpload) {
             $chunkedPath = $this->getSessionData('chunk_path');
@@ -336,7 +338,7 @@ class Upload implements MiddlewareInterface
      * License: http://www.plupload.com/license
      * Contributing: http://www.plupload.com/contributing
      */
-    protected function uploadFile()
+    protected function uploadFile(): void
     {
         // Get additional parameters
         $chunk = isset($_REQUEST['chunk']) ? (int)$_REQUEST['chunk'] : 0;
@@ -394,14 +396,14 @@ class Upload implements MiddlewareInterface
      * @param string $filePath
      *
      */
-    protected function processFile(string $filePath)
+    protected function processFile(string $filePath): void
     {
         // we already checked if the file extension is allowed,
         // so we need to check if the mime type is adequate.
         // if mime type is not allowed: remove file
         if ($this->config['check_mime'] && !FileValidation::checkMimeType($filePath)) {
             @unlink($filePath);
-            throw new InvalidMimeTypeException('File mime type is not allowed.');
+            throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399627);
         }
 
         GeneralUtility::fixPermissions($filePath);
@@ -418,7 +420,7 @@ class Upload implements MiddlewareInterface
      * @param mixed $filePath
      * @param string $key
      */
-    protected function updateDataInSession($filePath, string $key = 'files')
+    protected function updateDataInSession($filePath, string $key = 'files'): void
     {
         $currentData = $this->getSessionData($key);
 
@@ -437,7 +439,7 @@ class Upload implements MiddlewareInterface
      * @param mixed $data
      * @param string $key
      */
-    protected function saveDataInSession(mixed $data, string $key = 'data')
+    protected function saveDataInSession(mixed $data, string $key = 'data'): void
     {
         $this->getFeUser()->setAndSaveSessionData(self::SESSION_KEY_PREFIX . $key, $data);
     }
@@ -449,7 +451,7 @@ class Upload implements MiddlewareInterface
      *
      * @return mixed
      */
-    protected function getSessionData(string $key = 'data')
+    protected function getSessionData(string $key = 'data'): mixed
     {
         return $this->getFeUser()->getSessionData(self::SESSION_KEY_PREFIX . $key);
     }

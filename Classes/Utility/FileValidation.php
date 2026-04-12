@@ -32,12 +32,12 @@ class FileValidation
 
         // check if file extension is allowed (configuration record)
         if (!in_array($fileExtension, $extensions)) {
-            throw new InvalidFileExtensionException('File extension is not allowed.');
+            throw new InvalidFileExtensionException('File extension is not allowed.', 8599316582);
         }
 
         // check if file extension is allowed on this TYPO3 installation
         if (!GeneralUtility::makeInstance(FileNameValidator::class)->isValid($fileName)) {
-            throw new InvalidFileExtensionException('File extension is not allowed on this TYPO3 installation.');
+            throw new InvalidFileExtensionException('File extension is not allowed on this TYPO3 installation.', 9155181056);
         }
     }
 
