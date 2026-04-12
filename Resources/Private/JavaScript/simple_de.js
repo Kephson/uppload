@@ -39,7 +39,7 @@ Array.prototype.forEach.call(upploadElements, function (el) {
   });
   uploader.use([new Local({
     maxFileSize: maxFileSize,
-    mimeTypes: ["image/png", "image/jpeg"]
+    mimeTypes: ["image/png", "image/jpeg", "image/pjpeg", "image/x-citrix-jpeg"]
   })]);
   uploader.use([
     new Crop(),
