@@ -1,0 +1,5 @@
+name: ehaerer/uppload
+label: 'Uppload image upload for Powermail'
+optionalDependencies:
+  - in2code/powermail-main
+  - in2code/powermail-dropin-main
