@@ -8,10 +8,9 @@ Known problems
     the console command ``uppload:cleanup`` (see :ref:`administration-cleanup`).
     It can not tell images of forms that do not store mails in the database
     apart from unused uploads.
-*   The upload token and the login check are rendered with the form. If the
-    form is cached (Powermail setting ``enableCaching``), the token expires
-    after 24 hours and is shared by all visitors of the cached page. Keep
-    caching of Powermail forms disabled (default).
+*   If the form is cached (Powermail setting ``enableCaching``), the token in
+    the cached page is usually not valid for the current visitor. The first
+    upload then needs one additional request for a new token.
 *   The upload dialog is only available in English and German.
 
 Report problems and feature requests in the

@@ -24,6 +24,24 @@ Request
     installed in a subdirectory, the URL starts with it, for example
     ``/cms/?uppload=1``. The path of the URL is not evaluated otherwise.
 
+New upload token
+    :http:`GET /?uppload=token` answers with a new token for the current
+    frontend user (never cached):
+
+    ..  code-block:: json
+
+        {
+            "jsonrpc": "2.0",
+            "status": "ok",
+            "token": "1797369747.a89fa557b61c918433bb383a79a555da3579d6e6"
+        }
+
+    If a login is required and nobody is logged in, the answer is HTTP 403
+    with ``messageKey`` ``authentication``; other methods get HTTP 405. The
+    JavaScript requests a new token only if an upload is rejected with
+    ``invalid_request_token`` and then repeats the upload once. Other websites
+    can not read the response (same-origin policy).
+
 Successful response
     ..  code-block:: json
 
@@ -215,7 +233,8 @@ ViewHelpers
     </f:if>
 
 If you override the partial, keep the attributes ``data-endpoint`` and
-``data-token``. Without ``data-token`` every upload is rejected. Without
+``data-token``. Without ``data-token`` every first upload needs an additional
+request for a token. Without
 ``data-endpoint`` the JavaScript falls back to ``/?uppload=1``, which only
 works if TYPO3 is installed in the document root.
 

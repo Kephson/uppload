@@ -58,6 +58,11 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     public const REQUEST_PARAMETER = 'uppload';
 
     /**
+     * Value of the request parameter for a new upload token: "GET ?uppload=token" (never cached, see TODO-052)
+     */
+    public const TOKEN_REQUEST_VALUE = 'token';
+
+    /**
      * @var string
      */
     public const SESSION_KEY_PREFIX = 'uppload_';
@@ -137,9 +142,14 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $uid = $request->getParsedBody()[self::REQUEST_PARAMETER] ?? $request->getQueryParams()[self::REQUEST_PARAMETER] ?? null;
+        $parsedBody = $request->getParsedBody();
+        $action = (is_array($parsedBody) ? $parsedBody[self::REQUEST_PARAMETER] ?? null : null)
+            ?? $request->getQueryParams()[self::REQUEST_PARAMETER] ?? null;
 
-        if ((int)$uid !== 1) {
+        if ($action === self::TOKEN_REQUEST_VALUE) {
+            return $this->handleTokenRequest($request);
+        }
+        if (!is_scalar($action) || (int)$action !== 1) {
             return $handler->handle($request);
         }
         if ($request->getMethod() !== 'POST') {
@@ -176,6 +186,33 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
 
             return $response;
         }
+    }
+
+    /**
+     * Answer "GET ?uppload=token" with a new upload token for the current frontend user.
+     *
+     * The JavaScript requests it if an upload is rejected because of the token from the rendered form, e.g. if the
+     * form is cached (Powermail "enableCaching") and the token expired or belongs to another frontend user.
+     * Browsers do not allow other websites to read the response (same-origin policy), so it can not be used for CSRF.
+     */
+    protected function handleTokenRequest(ServerRequestInterface $request): ResponseInterface
+    {
+        if ($request->getMethod() !== 'GET') {
+            $exception = new InvalidArgumentException('Only GET requests are allowed.', 7886729333);
+            return $this->getResponse($this->getErrorResponseContent($exception, false), 405)
+                ->withHeader('Allow', 'GET');
+        }
+
+        $this->feUserObj = $request->getAttribute('frontend.user');
+        if ($this->extensionSettings->isFrontendUserRequired() && $this->getFrontendUserId() === 0) {
+            $exception = new AuthenticationException('TYPO3 user session invalid.', 2275184030);
+            return $this->getResponse($this->getErrorResponseContent($exception, false), 403);
+        }
+
+        return $this->getResponse([
+            'status' => 'ok',
+            'token' => $this->uploadToken->create($this->getFrontendUserId()),
+        ]);
     }
 
     /**

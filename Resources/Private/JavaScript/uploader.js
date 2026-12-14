@@ -67,13 +67,54 @@ export const getUploadFileName = (file) => {
 };
 
 /**
- * Uploader for the EXT:uppload middleware.
- *
- * Unlike uppload's `xhrUploader`, it rejects on HTTP errors and invalid
- * responses (with an `Error` whose message is an i18n key), so uppload shows
- * the error and does not bind `undefined` to the image and hidden field.
+ * Request header with the upload token
  */
-export const typo3Uploader = ({endpoint, fileKeyName = 'file', token = ''}) => (file, updateProgress) => new Promise((resolve, reject) => {
+const TOKEN_HEADER = 'X-Uppload-Token';
+
+/**
+ * Parse the JSON response of the middleware (null if invalid).
+ */
+const parseJson = (xhr) => {
+  try {
+    return JSON.parse(xhr.responseText);
+  } catch (error) {
+    return null;
+  }
+};
+
+/**
+ * URL for a new upload token: the upload endpoint with "uppload=token" instead of "uppload=1".
+ */
+export const getTokenUrl = (endpoint) => {
+  const base = typeof window !== 'undefined' && window.location ? window.location.href : 'http://localhost/';
+  const url = new URL(endpoint, base);
+  url.searchParams.set('uppload', 'token');
+
+  return url.toString();
+};
+
+/**
+ * Request a new upload token (never cached). Resolves with the token or an empty string.
+ */
+const fetchToken = (endpoint) => new Promise((resolve) => {
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', getTokenUrl(endpoint), true);
+  xhr.setRequestHeader('Accept', 'application/json');
+  xhr.addEventListener('load', () => {
+    const json = parseJson(xhr);
+    const isSuccess = xhr.status >= 200 && xhr.status < 300
+      && json !== null && json.status === 'ok' && typeof json.token === 'string';
+    resolve(isSuccess ? json.token : '');
+  });
+  xhr.addEventListener('error', () => resolve(''));
+  xhr.addEventListener('abort', () => resolve(''));
+  xhr.send();
+});
+
+/**
+ * Send the file to the middleware. Resolves with the HTTP status and the parsed JSON response.
+ */
+const sendFile = ({endpoint, fileKeyName, token}, file, updateProgress) => new Promise((resolve, reject) => {
   const formData = new FormData();
   formData.append(fileKeyName, file, getUploadFileName(file));
 
@@ -81,7 +122,7 @@ export const typo3Uploader = ({endpoint, fileKeyName = 'file', token = ''}) => (
   xhr.open('POST', endpoint, true);
   xhr.setRequestHeader('Accept', 'application/json');
   if (token) {
-    xhr.setRequestHeader('X-Uppload-Token', token);
+    xhr.setRequestHeader(TOKEN_HEADER, token);
   }
 
   xhr.upload.addEventListener('progress', (event) => {
@@ -90,28 +131,56 @@ export const typo3Uploader = ({endpoint, fileKeyName = 'file', token = ''}) => (
     }
   });
 
-  xhr.addEventListener('load', () => {
-    let json = null;
-    try {
-      json = JSON.parse(xhr.responseText);
-    } catch (error) {
-      json = null;
-    }
-
-    const isSuccess = xhr.status >= 200 && xhr.status < 300
-      && json !== null
-      && json.status === 'ok'
-      && typeof json.url === 'string'
-      && json.url !== '';
-
-    if (isSuccess) {
-      resolve(json.url);
-    } else {
-      reject(new Error(getErrorKey(json)));
-    }
-  });
+  xhr.addEventListener('load', () => resolve({status: xhr.status, json: parseJson(xhr)}));
   xhr.addEventListener('error', () => reject(new Error('errors.response_not_ok')));
   xhr.addEventListener('abort', () => reject(new Error('errors.upload_aborted')));
 
   xhr.send(formData);
 });
+
+const isTokenError = ({status, json}) => status === 403
+  && json !== null && json.error && json.error.messageKey === 'invalid_request_token';
+
+const isSuccess = ({status, json}) => status >= 200 && status < 300
+  && json !== null
+  && json.status === 'ok'
+  && typeof json.url === 'string'
+  && json.url !== '';
+
+/**
+ * Uploader for the EXT:uppload middleware.
+ *
+ * Unlike uppload's `xhrUploader`, it rejects on HTTP errors and invalid
+ * responses (with an `Error` whose message is an i18n key), so uppload shows
+ * the error and does not bind `undefined` to the image and hidden field.
+ *
+ * The token from the rendered form (`data-token`) is used first. If the server
+ * rejects it (expired, or the form was cached for another frontend user), a new
+ * token is requested and the upload is repeated once.
+ */
+export const typo3Uploader = ({endpoint, fileKeyName = 'file', token = ''}) => {
+  let currentToken = token;
+
+  return (file, updateProgress) => sendFile({endpoint, fileKeyName, token: currentToken}, file, updateProgress)
+    .then((result) => {
+      if (!isTokenError(result)) {
+        return result;
+      }
+
+      return fetchToken(endpoint).then((newToken) => {
+        if (newToken === '') {
+          return result;
+        }
+        currentToken = newToken;
+
+        return sendFile({endpoint, fileKeyName, token: currentToken}, file, updateProgress);
+      });
+    })
+    .then((result) => {
+      if (isSuccess(result)) {
+        return result.json.url;
+      }
+
+      throw new Error(getErrorKey(result.json));
+    });
+};

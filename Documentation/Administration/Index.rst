@@ -34,8 +34,12 @@ Uploads are only accepted with a signed token that is rendered into the form.
 The token is bound to the frontend user (or to "not logged in") and is valid
 for 24 hours. This blocks uploads from other websites in the name of a
 logged-in user (cross-site request forgery) and scripts that post files to the
-endpoint without loading the form. Visitors who keep a form open for longer
-than 24 hours must reload the page.
+endpoint without loading the form.
+
+If the token from the form is rejected (expired, or the form was cached for
+another frontend user), the upload dialog requests a new token for the current
+visitor and repeats the upload once. Cached forms and forms that stay open for
+longer than 24 hours therefore keep working.
 
 The number of upload requests per hour is limited by
 :confval:`rate_limit <uppload-rate-limit>`: per frontend user, or per IP
