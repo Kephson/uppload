@@ -15,6 +15,7 @@ use EHAERER\Uppload\Session\UploadSession;
 use EHAERER\Uppload\Utility\ExtensionSettings;
 use In2code\Powermail\Domain\Model\Answer;
 use In2code\Powermail\Domain\Model\Mail;
+use In2code\Powermail\Exception\DeprecatedException;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 
@@ -30,6 +31,7 @@ trait ImageUploadFieldTrait
      * Answers of all image upload fields with a non-empty value.
      *
      * @return Answer[]
+     * @throws DeprecatedException
      */
     protected function getImageUploadAnswers(Mail $mail): array
     {

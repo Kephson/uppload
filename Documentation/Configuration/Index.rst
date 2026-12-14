@@ -209,7 +209,9 @@ the language of the site:
 
 The labels of the field (button, login hint) and the validation message on
 form submit are translated with language files and can be overridden with
-:php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']`:
+:php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']`
+(:php:`$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']` since
+TYPO3 14):
 
 *   :file:`EXT:uppload/Resources/Private/Language/locallang.xlf`
 *   :file:`EXT:uppload/Resources/Private/Language/Overrides/powermail_locallang.xlf`

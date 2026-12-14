@@ -12,7 +12,8 @@ Upload endpoint
 The upload is handled by the PSR-15 middleware
 :php:`EHAERER\Uppload\Middleware\Upload` in the frontend middleware stack
 (after ``typo3/cms-frontend/authentication``, before
-``typo3/cms-frontend/site-resolver``). It handles requests with the parameter
+``typo3/cms-frontend/base-redirect-resolver`` and
+``typo3/cms-redirects/redirecthandler``). It handles requests with the parameter
 ``uppload=1`` in the query string or the body. All other requests are passed
 on.
 

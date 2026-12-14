@@ -21,8 +21,11 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['uppload_ra
     'groups' => ['system'],
 ];
 
-// Powermail translates validation errors with its own language file ("validationerror_<label>")
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']['EXT:powermail/Resources/Private/Language/locallang.xlf'][]
-    = 'EXT:uppload/Resources/Private/Language/Overrides/powermail_locallang.xlf';
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']['de']['EXT:powermail/Resources/Private/Language/locallang.xlf'][]
-    = 'EXT:uppload/Resources/Private/Language/Overrides/de.powermail_locallang.xlf';
+// Powermail translates validation errors with its own language file ("validationerror_<label>").
+// TYPO3 13 reads SYS/locallangXMLOverride, TYPO3 14 reads LANG/resourceOverrides (same structure).
+foreach (['SYS' => 'locallangXMLOverride', 'LANG' => 'resourceOverrides'] as $section => $option) {
+    $GLOBALS['TYPO3_CONF_VARS'][$section][$option]['EXT:powermail/Resources/Private/Language/locallang.xlf'][]
+        = 'EXT:uppload/Resources/Private/Language/Overrides/powermail_locallang.xlf';
+    $GLOBALS['TYPO3_CONF_VARS'][$section][$option]['de']['EXT:powermail/Resources/Private/Language/locallang.xlf'][]
+        = 'EXT:uppload/Resources/Private/Language/Overrides/de.powermail_locallang.xlf';
+}

@@ -51,9 +51,10 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
     public const TOKEN_REQUEST_VALUE = 'token';
 
     public function __construct(
-        private readonly UploadService $uploadService,
+        private readonly UploadService     $uploadService,
         private readonly ExtensionSettings $extensionSettings,
-    ) {
+    )
+    {
     }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -157,14 +158,14 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
     {
         return match (true) {
             $exception instanceof AuthenticationException,
-            $exception instanceof InvalidArgument\InvalidRequestTokenException => 403,
+                $exception instanceof InvalidArgument\InvalidRequestTokenException => 403,
             $exception instanceof InvalidArgument\RateLimitExceededException => 429,
             $exception instanceof InvalidArgument\InvalidFileExtensionException,
-            $exception instanceof InvalidArgument\InvalidMimeTypeException => 415,
+                $exception instanceof InvalidArgument\InvalidMimeTypeException => 415,
             $exception instanceof InvalidArgument\InvalidFileSizeException => 413,
             $exception instanceof InvalidArgument\InvalidImageDimensionsException => 422,
             $exception instanceof InvalidArgument\InvalidConfigurationException,
-            $exception instanceof InvalidArgument\InvalidUploadDirectoryException => 500,
+                $exception instanceof InvalidArgument\InvalidUploadDirectoryException => 500,
             $exception instanceof InvalidArgumentException => 400,
             default => 500,
         };

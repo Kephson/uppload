@@ -25,6 +25,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Throwable;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
 use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
+use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Validation\ResultException;
@@ -144,7 +145,7 @@ final class UploadService
     /**
      * The configured upload folder (created if missing); it must be public and inside the allowed paths.
      *
-     * @throws InvalidArgument\InvalidConfigurationException|InvalidArgument\InvalidUploadDirectoryException
+     * @throws InvalidArgument\InvalidConfigurationException|InvalidArgument\InvalidUploadDirectoryException|InsufficientFolderAccessPermissionsException
      */
     private function getUploadFolder(): Folder
     {

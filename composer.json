@@ -1,6 +1,6 @@
 {
 	"name": "ehaerer/uppload",
-	"description": "Brings uppload.js.org to TYPO3",
+	"description": "Uppload.js file upload - Brings uppload.js.org to Powermail within TYPO3",
 	"license": "GPL-2.0-or-later",
 	"type": "typo3-cms-extension",
 	"keywords": [
@@ -18,12 +18,12 @@
 	"homepage": "https://ephra.im",
 	"require": {
 		"php": "^8.2",
+		"ext-fileinfo": "*",
 		"in2code/powermail": "^13.0",
 		"symfony/rate-limiter": "^7.4",
 		"typo3/cms-core": "^13.4",
 		"typo3/cms-felogin": "^13.4",
-		"typo3/cms-frontend": "^13.4",
-		"ext-fileinfo": "*"
+		"typo3/cms-frontend": "^13.4"
 	},
 	"require-dev": {
 		"a9f/typo3-fractor": "^0.5.0",
