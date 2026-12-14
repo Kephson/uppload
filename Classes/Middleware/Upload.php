@@ -18,7 +18,6 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Throwable;
-use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -26,6 +25,7 @@ use TYPO3\CMS\Core\Resource\ResourceFactory;
 use EHAERER\Uppload\Exception\AuthenticationException;
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\Exception\InvalidArgument;
+use EHAERER\Uppload\Utility\ExtensionSettings;
 use EHAERER\Uppload\Utility\Filesystem;
 use EHAERER\Uppload\Utility\FileValidation;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
@@ -282,10 +282,10 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     protected function getUploadConfig(): array
     {
-        $extSettings = GeneralUtility::makeInstance(ExtensionConfiguration::class)->get(self::EXTKEY);
+        $extSettings = ExtensionSettings::getAll();
         return [
             'upload_path' => $extSettings['upload_path'] ?: '1:form_uploads',
-            'feuser_required' => (bool)$extSettings['frontend_user_required'],
+            'feuser_required' => ExtensionSettings::isFrontendUserRequired($extSettings),
             'feuser_field' => '',
             'save_session' => (bool)$extSettings['save_session'],
             'obscure_dir' => (bool)$extSettings['obscure_dir'],
