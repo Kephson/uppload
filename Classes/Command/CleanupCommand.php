@@ -37,8 +37,11 @@ final class CleanupCommand extends Command
 {
     public const DEFAULT_MIN_AGE_DAYS = 2;
 
-    public function __construct(private readonly OrphanedUploadFinder $orphanedUploadFinder)
-    {
+    public function __construct(
+        private readonly OrphanedUploadFinder $orphanedUploadFinder,
+        private readonly UploadFolder $uploadFolder,
+        private readonly ExtensionSettings $extensionSettings,
+    ) {
         parent::__construct();
     }
 
@@ -72,7 +75,7 @@ final class CleanupCommand extends Command
         $dryRun = (bool)$input->getOption('dry-run');
 
         try {
-            $folder = UploadFolder::get(ExtensionSettings::getUploadPath(), false);
+            $folder = $this->uploadFolder->get($this->extensionSettings->getUploadPath(), false);
         } catch (InvalidUploadDirectoryException $exception) {
             $io->success('Nothing to do: ' . $exception->getMessage());
             return Command::SUCCESS;

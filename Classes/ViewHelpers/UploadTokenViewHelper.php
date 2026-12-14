@@ -14,7 +14,6 @@ namespace EHAERER\Uppload\ViewHelpers;
 use EHAERER\Uppload\Security\UploadToken;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -26,13 +25,19 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class UploadTokenViewHelper extends AbstractViewHelper
 {
+    public function __construct(
+        private readonly UploadToken $uploadToken,
+        private readonly Context $context,
+    ) {
+    }
+
     /**
      * @throws AspectNotFoundException
      */
     public function render(): string
     {
-        $frontendUserId = (int)GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('frontend.user', 'id', 0);
+        $frontendUserId = (int)$this->context->getPropertyFromAspect('frontend.user', 'id', 0);
 
-        return UploadToken::create($frontendUserId);
+        return $this->uploadToken->create($frontendUserId);
     }
 }

@@ -12,12 +12,11 @@ namespace EHAERER\Uppload\Utility;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Access to the extension settings shared by the upload middleware and the frontend.
  */
-class ExtensionSettings
+final class ExtensionSettings
 {
     public const EXTKEY = 'uppload';
 
@@ -26,20 +25,26 @@ class ExtensionSettings
      */
     public const POWERMAIL_FIELD_TYPE = 'imageUpload';
 
+    public function __construct(
+        private readonly ExtensionConfiguration $extensionConfiguration,
+        private readonly Context $context,
+    ) {
+    }
+
     /**
      * Get all extension settings.
      */
-    public static function getAll(): array
+    public function getAll(): array
     {
-        return (array)GeneralUtility::makeInstance(ExtensionConfiguration::class)->get(self::EXTKEY);
+        return (array)$this->extensionConfiguration->get(self::EXTKEY);
     }
 
     /**
      * Upload folder as combined identifier "<storage uid>:<folder>" (default "1:form_uploads").
      */
-    public static function getUploadPath(?array $settings = null): string
+    public function getUploadPath(): string
     {
-        $settings ??= self::getAll();
+        $settings = $this->getAll();
 
         return trim((string)($settings['upload_path'] ?? '')) ?: '1:form_uploads';
     }
@@ -47,9 +52,9 @@ class ExtensionSettings
     /**
      * Whether uploads require a logged-in frontend user. Defaults to true if the setting is missing.
      */
-    public static function isFrontendUserRequired(?array $settings = null): bool
+    public function isFrontendUserRequired(): bool
     {
-        $settings ??= self::getAll();
+        $settings = $this->getAll();
 
         return (bool)($settings['frontend_user_required'] ?? true);
     }
@@ -58,9 +63,9 @@ class ExtensionSettings
      * Whether uploaded file URLs and error messages are stored in the frontend user session. Defaults to true if the
      * setting is missing. Required to validate image upload fields on form submit.
      */
-    public static function isSaveSessionEnabled(?array $settings = null): bool
+    public function isSaveSessionEnabled(): bool
     {
-        $settings ??= self::getAll();
+        $settings = $this->getAll();
 
         return (bool)($settings['save_session'] ?? true);
     }
@@ -68,9 +73,9 @@ class ExtensionSettings
     /**
      * Maximum file size in bytes (setting "max_file_size" in KB). 0 = no own limit.
      */
-    public static function getMaxFileSize(?array $settings = null): int
+    public function getMaxFileSize(): int
     {
-        $settings ??= self::getAll();
+        $settings = $this->getAll();
 
         return max(0, (int)($settings['max_file_size'] ?? 10240)) * 1024;
     }
@@ -78,9 +83,9 @@ class ExtensionSettings
     /**
      * Maximum image width in pixels. 0 = no limit.
      */
-    public static function getMaxImageWidth(?array $settings = null): int
+    public function getMaxImageWidth(): int
     {
-        $settings ??= self::getAll();
+        $settings = $this->getAll();
 
         return max(0, (int)($settings['max_image_width'] ?? 2000));
     }
@@ -88,9 +93,9 @@ class ExtensionSettings
     /**
      * Maximum image height in pixels. 0 = no limit.
      */
-    public static function getMaxImageHeight(?array $settings = null): int
+    public function getMaxImageHeight(): int
     {
-        $settings ??= self::getAll();
+        $settings = $this->getAll();
 
         return max(0, (int)($settings['max_image_height'] ?? 2000));
     }
@@ -99,9 +104,9 @@ class ExtensionSettings
      * Maximum number of upload requests per hour and frontend user (visitors who are not logged in: per IP address).
      * 0 = no limit.
      */
-    public static function getRateLimit(?array $settings = null): int
+    public function getRateLimit(): int
     {
-        $settings ??= self::getAll();
+        $settings = $this->getAll();
 
         return max(0, (int)($settings['rate_limit'] ?? 60));
     }
@@ -110,12 +115,12 @@ class ExtensionSettings
      * Whether the current visitor may upload files (login not required or frontend user logged in).
      * @throws AspectNotFoundException
      */
-    public static function isUploadAllowedForCurrentUser(): bool
+    public function isUploadAllowedForCurrentUser(): bool
     {
-        if (!self::isFrontendUserRequired()) {
+        if (!$this->isFrontendUserRequired()) {
             return true;
         }
 
-        return (bool)GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('frontend.user', 'isLoggedIn', false);
+        return (bool)$this->context->getPropertyFromAspect('frontend.user', 'isLoggedIn', false);
     }
 }

@@ -21,6 +21,9 @@ use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 /**
  * Shared helpers for the Powermail event listeners handling image upload fields.
  */
+/**
+ * Requires a property $extensionSettings (ExtensionSettings) in the using class.
+ */
 trait ImageUploadFieldTrait
 {
     /**
@@ -50,7 +53,7 @@ trait ImageUploadFieldTrait
      */
     protected function getUploadSession(?ServerRequestInterface $request): ?UploadSession
     {
-        if (!ExtensionSettings::isSaveSessionEnabled()) {
+        if (!$this->extensionSettings->isSaveSessionEnabled()) {
             return null;
         }
         $request ??= $GLOBALS['TYPO3_REQUEST'] ?? null;

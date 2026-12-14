@@ -4,13 +4,25 @@ services:
     autoconfigure: true
     public: false
 
-  EHAERER\Uppload\Command\:
-    resource: '../Classes/Command/*'
-
-  EHAERER\Uppload\Service\:
-    resource: '../Classes/Service/*'
-
-  EHAERER\Uppload\EventListener\:
-    resource: '../Classes/EventListener/*'
+  EHAERER\Uppload\:
+    resource: '../Classes/*'
     exclude:
+      # no services: exceptions, static data, value objects and helpers without dependencies
+      - '../Classes/Exception/*'
+      - '../Classes/Statics/*'
+      - '../Classes/Session/*'
+      - '../Classes/Utility/Filesystem.php'
       - '../Classes/EventListener/*Trait.php'
+
+  # The middleware keeps the state of the current upload request in properties: new instance per request
+  EHAERER\Uppload\Middleware\Upload:
+    shared: false
+
+  cache.uppload_ratelimiter:
+    class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
+    factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
+    arguments: ['uppload_ratelimiter']
+
+  EHAERER\Uppload\RateLimiter\CacheStorage:
+    arguments:
+      $cache: '@cache.uppload_ratelimiter'

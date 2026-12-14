@@ -143,6 +143,29 @@ Powermail event listeners
 
 ..  _developer-viewhelper:
 
+Services
+========
+
+All classes with dependencies are services (constructor injection, see
+:file:`Configuration/Services.yaml`) and can be injected into own classes:
+
+:php:`EHAERER\Uppload\Utility\ExtensionSettings`
+    Extension settings with defaults, for example ``getMaxFileSize()`` (bytes)
+    and ``isUploadAllowedForCurrentUser()``.
+
+:php:`EHAERER\Uppload\Security\UploadToken`
+    ``create($frontendUserId)`` and ``isValid($token, $frontendUserId)`` of the
+    upload token.
+
+:php:`EHAERER\Uppload\Utility\FileValidation`
+    File extension and MIME type checks of the upload endpoint.
+
+:php:`EHAERER\Uppload\Utility\UploadFolder`
+    ``get($combinedIdentifier, $create)`` resolves the upload folder.
+
+The middleware :php:`EHAERER\Uppload\Middleware\Upload` is not shared: the
+container creates a new instance for every request.
+
 Cleanup command
 ===============
 

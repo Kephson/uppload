@@ -17,7 +17,7 @@ use EHAERER\Uppload\Statics\MimeTypes;
 /**
  * FileValidation.
  */
-class FileValidation
+final class FileValidation
 {
     /**
      * File extensions that are never allowed, independent of the configuration: browsers execute scripts in these files
@@ -31,13 +31,17 @@ class FileValidation
         'js', 'mjs',
     ];
 
+    public function __construct(private readonly FileNameValidator $fileNameValidator)
+    {
+    }
+
     /**
      * Checks file extension.
      *
      * @param string $fileName Filename to check
      * @param string $allowedExtensions CSV list of allowed file extensions
      */
-    public static function checkFileExtension(string $fileName, string $allowedExtensions): void
+    public function checkFileExtension(string $fileName, string $allowedExtensions): void
     {
         $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
         $extensions = array_map('strtolower', GeneralUtility::trimExplode(',', $allowedExtensions, true));
@@ -53,7 +57,7 @@ class FileValidation
         }
 
         // check if file extension is allowed on this TYPO3 installation
-        if (!GeneralUtility::makeInstance(FileNameValidator::class)->isValid($fileName)) {
+        if (!$this->fileNameValidator->isValid($fileName)) {
             throw new InvalidFileExtensionException('File extension is not allowed on this TYPO3 installation.', 9155181056);
         }
     }
@@ -66,7 +70,7 @@ class FileValidation
      *
      * @return string MIME type incl. optional parameters, e.g. "image/png; charset=binary"
      */
-    public static function getMimeType(string $filePath): string
+    public function getMimeType(string $filePath): string
     {
         if (!is_file($filePath) || !is_readable($filePath)) {
             return '';
@@ -80,7 +84,7 @@ class FileValidation
     /**
      * Whether allowed MIME types are known for the extension of the given file name (see MimeTypes::$mimeTypes).
      */
-    public static function hasMimeTypeMapping(string $fileName): bool
+    public function hasMimeTypeMapping(string $fileName): bool
     {
         return array_key_exists(strtolower(pathinfo($fileName, PATHINFO_EXTENSION)), MimeTypes::$mimeTypes);
     }
@@ -93,14 +97,14 @@ class FileValidation
      * @param string $filePath Path of the file to check (e.g. the PHP upload temp file)
      * @param string|null $fileName File name to take the extension from (defaults to $filePath)
      */
-    public static function checkMimeType(string $filePath, ?string $fileName = null): bool
+    public function checkMimeType(string $filePath, ?string $fileName = null): bool
     {
         $extension = strtolower(pathinfo($fileName ?? $filePath, PATHINFO_EXTENSION));
         if (!array_key_exists($extension, MimeTypes::$mimeTypes)) {
             return false;
         }
 
-        $mimeType = strtolower(trim(explode(';', self::getMimeType($filePath))[0]));
+        $mimeType = strtolower(trim(explode(';', $this->getMimeType($filePath))[0]));
 
         return in_array($mimeType, MimeTypes::$mimeTypes[$extension], true);
     }

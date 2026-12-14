@@ -12,7 +12,6 @@ namespace EHAERER\Uppload\Security;
  */
 
 use TYPO3\CMS\Core\Crypto\HashService;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Signed token that authorizes uploads to the upload endpoint.
@@ -33,16 +32,20 @@ final class UploadToken
      */
     public const LIFETIME = 86400;
 
-    private const HMAC_SECRET = 'EHAERER\\Uppload\\Security\\UploadToken';
+    private const HMAC_SECRET = self::class;
 
-    public static function create(int $frontendUserId, ?int $now = null): string
+    public function __construct(private readonly HashService $hashService)
+    {
+    }
+
+    public function create(int $frontendUserId, ?int $now = null): string
     {
         $expires = ($now ?? time()) + self::LIFETIME;
 
-        return $expires . '.' . self::sign($expires, $frontendUserId);
+        return $expires . '.' . $this->sign($expires, $frontendUserId);
     }
 
-    public static function isValid(string $token, int $frontendUserId, ?int $now = null): bool
+    public function isValid(string $token, int $frontendUserId, ?int $now = null): bool
     {
         if (!preg_match('/^(\d{1,12})\.([0-9a-f]{40})$/', $token, $matches)) {
             return false;
@@ -52,12 +55,11 @@ final class UploadToken
             return false;
         }
 
-        return hash_equals(self::sign($expires, $frontendUserId), $matches[2]);
+        return hash_equals($this->sign($expires, $frontendUserId), $matches[2]);
     }
 
-    private static function sign(int $expires, int $frontendUserId): string
+    private function sign(int $expires, int $frontendUserId): string
     {
-        return GeneralUtility::makeInstance(HashService::class)
-            ->hmac('uppload-upload|' . $expires . '|' . $frontendUserId, self::HMAC_SECRET);
+        return $this->hashService->hmac('uppload-upload|' . $expires . '|' . $frontendUserId, self::HMAC_SECRET);
     }
 }

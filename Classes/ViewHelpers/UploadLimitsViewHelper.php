@@ -25,17 +25,19 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class UploadLimitsViewHelper extends AbstractViewHelper
 {
+    public function __construct(private readonly ExtensionSettings $extensionSettings)
+    {
+    }
+
     /**
      * @return array{maxFileSize: int, maxWidth: int, maxHeight: int}
      */
     public function render(): array
     {
-        $settings = ExtensionSettings::getAll();
-
         return [
-            'maxFileSize' => ExtensionSettings::getMaxFileSize($settings),
-            'maxWidth' => ExtensionSettings::getMaxImageWidth($settings),
-            'maxHeight' => ExtensionSettings::getMaxImageHeight($settings),
+            'maxFileSize' => $this->extensionSettings->getMaxFileSize(),
+            'maxWidth' => $this->extensionSettings->getMaxImageWidth(),
+            'maxHeight' => $this->extensionSettings->getMaxImageHeight(),
         ];
     }
 }

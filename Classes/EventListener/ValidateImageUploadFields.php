@@ -12,6 +12,7 @@ namespace EHAERER\Uppload\EventListener;
  */
 
 use In2code\Powermail\Events\CustomValidatorEvent;
+use EHAERER\Uppload\Utility\ExtensionSettings;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
@@ -29,6 +30,10 @@ final class ValidateImageUploadFields
      * Error label; translated by Powermail as "validationerror_uppload_invalid_file" (see ext_localconf.php)
      */
     public const ERROR_LABEL = 'uppload_invalid_file';
+
+    public function __construct(private readonly ExtensionSettings $extensionSettings)
+    {
+    }
 
     public function __invoke(CustomValidatorEvent $event): void
     {

@@ -13,12 +13,12 @@ namespace EHAERER\Uppload\Utility;
 
 use EHAERER\Uppload\Exception\InvalidArgument\InvalidConfigurationException;
 use EHAERER\Uppload\Exception\InvalidArgument\InvalidUploadDirectoryException;
-use Psr\Log\LoggerInterface;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 use Throwable;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\StorageRepository;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
@@ -26,8 +26,14 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  *
  * Shared by the upload middleware and the cleanup command.
  */
-final class UploadFolder
+final class UploadFolder implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
+    public function __construct(private readonly StorageRepository $storageRepository)
+    {
+    }
+
     /**
      * @param string $uploadPath Combined identifier "<storage uid>:<folder>"
      * @param bool $create Create a missing folder (incl. parent folders)
@@ -36,7 +42,7 @@ final class UploadFolder
      * @throws InvalidUploadDirectoryException|InsufficientFolderAccessPermissionsException if the storage is missing, not public / local, or the folder is missing
      *                                         and can not (or must not) be created
      */
-    public static function get(string $uploadPath, bool $create = true, ?LoggerInterface $logger = null): Folder
+    public function get(string $uploadPath, bool $create = true): Folder
     {
         [$storageUid, $folderIdentifier] = array_pad(explode(':', $uploadPath, 2), 2, '');
         $folderIdentifier = trim($folderIdentifier, '/');
@@ -47,7 +53,7 @@ final class UploadFolder
             );
         }
 
-        $storage = GeneralUtility::makeInstance(StorageRepository::class)->findByUid((int)$storageUid);
+        $storage = $this->storageRepository->findByUid((int)$storageUid);
         if ($storage === null) {
             throw new InvalidUploadDirectoryException('Storage of the upload folder does not exist.', 4810257394);
         }
@@ -77,7 +83,7 @@ final class UploadFolder
                 $exception
             );
         }
-        $logger?->notice('Created missing upload folder "' . $storageUid . ':' . $folder->getIdentifier() . '".');
+        $this->logger?->notice('Created missing upload folder "' . $storageUid . ':' . $folder->getIdentifier() . '".');
 
         return $folder;
     }

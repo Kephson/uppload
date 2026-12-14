@@ -12,6 +12,7 @@ namespace EHAERER\Uppload\EventListener;
  */
 
 use In2code\Powermail\Events\FormControllerCreateActionAfterSubmitViewEvent;
+use EHAERER\Uppload\Utility\ExtensionSettings;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
@@ -21,6 +22,10 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 final class CleanupUploadSession
 {
     use ImageUploadFieldTrait;
+
+    public function __construct(private readonly ExtensionSettings $extensionSettings)
+    {
+    }
 
     public function __invoke(FormControllerCreateActionAfterSubmitViewEvent $event): void
     {

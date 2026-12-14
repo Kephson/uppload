@@ -23,8 +23,12 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class UploadAllowedViewHelper extends AbstractViewHelper
 {
+    public function __construct(private readonly ExtensionSettings $extensionSettings)
+    {
+    }
+
     public function render(): bool
     {
-        return ExtensionSettings::isUploadAllowedForCurrentUser();
+        return $this->extensionSettings->isUploadAllowedForCurrentUser();
     }
 }

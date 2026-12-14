@@ -19,8 +19,8 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\StorageInterface;
 use Throwable;
-use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
@@ -79,6 +79,11 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
 
     private ?FrontendUserAuthentication $feUserObj = null;
 
+    /**
+     * Upload token sent by the client in the header "X-Uppload-Token"
+     */
+    private string $requestToken = '';
+
     private ?array $config = [
         'upload_path' => '1:form_uploads',
         'feuser_required' => true,
@@ -92,10 +97,6 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         'rate_limit' => 60,
     ];
 
-    /**
-     * Value of the request header "X-Uppload-Token"
-     */
-    private string $uploadToken = '';
 
     /**
      * Remote IP address of the client (rate limit key for visitors who are not logged in)
@@ -122,6 +123,15 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     private ?UploadedFileInterface $uploadedFile = null;
 
+    public function __construct(
+        private readonly ExtensionSettings $extensionSettings,
+        private readonly UploadFolder $uploadFolderResolver,
+        private readonly FileValidation $fileValidation,
+        private readonly UploadToken $uploadToken,
+        private readonly CacheStorage $rateLimiterStorage,
+    ) {
+    }
+
     /**
      * @inheritDoc
      */
@@ -144,7 +154,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             $normalizedParams = $request->getAttribute('normalizedParams');
             $this->sitePath = $normalizedParams instanceof NormalizedParams ? $normalizedParams->getSitePath() : '/';
             $this->remoteAddress = $normalizedParams instanceof NormalizedParams ? $normalizedParams->getRemoteAddress() : '';
-            $this->uploadToken = $request->getHeaderLine(UploadToken::HEADER);
+            $this->requestToken = $request->getHeaderLine(UploadToken::HEADER);
             $uploadedFile = $request->getUploadedFiles()['file'] ?? null;
             $this->uploadedFile = $uploadedFile instanceof UploadedFileInterface ? $uploadedFile : null;
 
@@ -265,7 +275,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         }
 
         // Only requests from a rendered upload form (signed token, bound to the frontend user) are accepted
-        if (!UploadToken::isValid($this->uploadToken, $this->getFrontendUserId())) {
+        if (!$this->uploadToken->isValid($this->requestToken, $this->getFrontendUserId())) {
             throw new InvalidArgument\InvalidRequestTokenException('Upload token is missing, invalid or expired.', 5523907141);
         }
 
@@ -291,7 +301,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         }
 
         // Check file extension
-        FileValidation::checkFileExtension($this->getFileName(), $this->config['extensions']);
+        $this->fileValidation->checkFileExtension($this->getFileName(), $this->config['extensions']);
 
         // Check the content while the file is still in the (non-public) temporary location, then add it via FAL
         [$temporaryPath, $isCopy] = $this->getTemporaryFilePath();
@@ -346,11 +356,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         }
     }
 
-    protected function getRateLimiterStorage(): CacheStorage
+    protected function getRateLimiterStorage(): StorageInterface
     {
-        return new CacheStorage(
-            GeneralUtility::makeInstance(CacheManager::class)->getCache(CacheStorage::CACHE_IDENTIFIER)
-        );
+        return $this->rateLimiterStorage;
     }
 
     protected function getFeUser(): ?FrontendUserAuthentication
@@ -374,18 +382,18 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     protected function getUploadConfig(): array
     {
-        $extSettings = ExtensionSettings::getAll();
+        $extSettings = $this->extensionSettings->getAll();
         return [
-            'upload_path' => ExtensionSettings::getUploadPath($extSettings),
-            'feuser_required' => ExtensionSettings::isFrontendUserRequired($extSettings),
-            'save_session' => ExtensionSettings::isSaveSessionEnabled($extSettings),
+            'upload_path' => $this->extensionSettings->getUploadPath(),
+            'feuser_required' => $this->extensionSettings->isFrontendUserRequired(),
+            'save_session' => $this->extensionSettings->isSaveSessionEnabled(),
             'obscure_dir' => (bool)$extSettings['obscure_dir'],
             'check_mime' => (bool)$extSettings['check_mime'],
             'extensions' => $extSettings['file_extensions'] ?: 'jpg,png,jpeg',
-            'max_file_size' => ExtensionSettings::getMaxFileSize($extSettings),
-            'max_image_width' => ExtensionSettings::getMaxImageWidth($extSettings),
-            'max_image_height' => ExtensionSettings::getMaxImageHeight($extSettings),
-            'rate_limit' => ExtensionSettings::getRateLimit($extSettings),
+            'max_file_size' => $this->extensionSettings->getMaxFileSize(),
+            'max_image_width' => $this->extensionSettings->getMaxImageWidth(),
+            'max_image_height' => $this->extensionSettings->getMaxImageHeight(),
+            'rate_limit' => $this->extensionSettings->getRateLimit(),
         ];
     }
 
@@ -412,7 +420,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     protected function getUploadFolder(): Folder
     {
-        return UploadFolder::get((string)$this->config['upload_path'], true, $this->logger);
+        return $this->uploadFolderResolver->get((string)$this->config['upload_path']);
     }
 
     /**
@@ -471,7 +479,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     protected function validateUploadedFile(string $temporaryPath): void
     {
         // An allowed extension without MIME type mapping is a configuration error (fail closed, logged as server error)
-        if ($this->config['check_mime'] && !FileValidation::hasMimeTypeMapping($this->getFileName())) {
+        if ($this->config['check_mime'] && !$this->fileValidation->hasMimeTypeMapping($this->getFileName())) {
             throw new InvalidArgument\InvalidConfigurationException(
                 'No MIME type known for the file extension of "' . $this->getFileName()
                 . '". Remove the extension from "file_extensions" or add it to MimeTypes::$mimeTypes.',
@@ -494,7 +502,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         }
 
         // The temporary file has no file extension, so the extension is taken from the client file name
-        if ($this->config['check_mime'] && !FileValidation::checkMimeType($temporaryPath, $this->getFileName())) {
+        if ($this->config['check_mime'] && !$this->fileValidation->checkMimeType($temporaryPath, $this->getFileName())) {
             throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399627);
         }
 
@@ -514,7 +522,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             return;
         }
 
-        $mimeType = strtolower(trim(explode(';', FileValidation::getMimeType($temporaryPath))[0]));
+        $mimeType = strtolower(trim(explode(';', $this->fileValidation->getMimeType($temporaryPath))[0]));
         if (!str_starts_with($mimeType, 'image/') || $mimeType === 'image/svg+xml') {
             return;
         }
