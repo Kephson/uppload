@@ -4,8 +4,6 @@
 Known problems
 ==============
 
-*   Uploaded files are stored in the public upload folder before the MIME
-    type is checked. Files that fail the check are deleted immediately.
 *   The file size and the image dimensions are only checked in the browser.
     On the server, only the PHP and TYPO3 upload limits apply.
 *   Uploaded images that are never submitted with a form are not deleted.

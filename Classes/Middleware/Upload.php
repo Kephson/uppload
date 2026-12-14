@@ -260,6 +260,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         // Check file extension
         FileValidation::checkFileExtension($this->getFileName(), $this->config['extensions']);
 
+        // Check the content while the file is still in the (non-public) temporary location
+        $this->validateUploadedFile();
+
         // Get upload directory (absolute path and public URL)
         $this->subDirectory = $this->getUploadSubDirectory($this->config['obscure_dir']);
         $this->uploadPath = rtrim($this->config['upload_dir'] . '/' . $this->subDirectory, '/');
@@ -371,6 +374,65 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
+     * Validate the content of the uploaded file before it is moved into the public upload folder.
+     *
+     * @throws InvalidMimeTypeException
+     */
+    protected function validateUploadedFile(): void
+    {
+        if (!$this->config['check_mime']) {
+            return;
+        }
+
+        [$temporaryPath, $isCopy] = $this->getTemporaryFilePath();
+        try {
+            // The temporary file has no file extension, so the extension is taken from the client file name
+            if (!FileValidation::checkMimeType($temporaryPath, $this->getFileName())) {
+                throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399627);
+            }
+        } finally {
+            if ($isCopy) {
+                @unlink($temporaryPath);
+            }
+        }
+    }
+
+    /**
+     * Get a local, non-public file with the content of the upload for validation.
+     *
+     * Normally this is the PHP upload temp file. If the uploaded file only provides a stream, its content is copied
+     * into a temporary file in var/transient/ (deleted after validation).
+     *
+     * @return array{0: string, 1: bool} Path of the temporary file and whether it is a copy
+     */
+    protected function getTemporaryFilePath(): array
+    {
+        $stream = $this->uploadedFile->getStream();
+        $uri = $stream->getMetadata('uri');
+        if (is_string($uri) && is_uploaded_file($uri)) {
+            return [$uri, false];
+        }
+
+        $temporaryPath = GeneralUtility::tempnam('uppload_');
+        if ($stream->isSeekable()) {
+            $stream->rewind();
+        }
+        $handle = fopen($temporaryPath, 'wb');
+        if ($handle === false) {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to create temporary file.', 3861047220);
+        }
+        while (!$stream->eof()) {
+            fwrite($handle, $stream->read(8192));
+        }
+        fclose($handle);
+        if ($stream->isSeekable()) {
+            $stream->rewind();
+        }
+
+        return [$temporaryPath, true];
+    }
+
+    /**
      * Move the uploaded file into the upload directory.
      *
      * @throws Exception
@@ -407,14 +469,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     protected function processFile(string $filePath, string $fileUrl): void
     {
-        // we already checked if the file extension is allowed,
-        // so we need to check if the mime type is adequate.
-        // if mime type is not allowed: remove file
-        if ($this->config['check_mime'] && !FileValidation::checkMimeType($filePath)) {
-            @unlink($filePath);
-            throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399627);
-        }
-
+        // File extension and MIME type were validated before the file was moved here (see validateUploadedFile())
         GeneralUtility::fixPermissions($filePath);
 
         if ($this->config['save_session']) {

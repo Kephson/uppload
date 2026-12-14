@@ -33,9 +33,10 @@ Public upload folder
 Uploaded images are stored in a public folder and can be opened by anyone who
 knows the URL. Do not use the field for images that must stay private.
 
-The file extension is checked before the upload, the MIME type after the file
-was stored (:confval:`check_mime <uppload-check-mime>`). Files that fail the
-check are deleted immediately. Only allow image file extensions in
+The file extension and the MIME type
+(:confval:`check_mime <uppload-check-mime>`) are checked while the file is
+still in the temporary upload location of PHP. Only files that pass the checks
+are moved into the public upload folder. Only allow image file extensions in
 :confval:`file_extensions <uppload-file-extensions>`; never allow ``svg``,
 ``html`` or script file extensions.
 

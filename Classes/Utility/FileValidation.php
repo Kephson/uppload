@@ -82,16 +82,15 @@ class FileValidation
     }
 
     /**
-     * Checks the given mime type.
+     * Checks that the MIME type of the file content matches the file extension.
      *
-     * @param string $filePath
-     *
-     * @return bool
+     * @param string $filePath Path of the file to check (e.g. the PHP upload temp file)
+     * @param string|null $fileName File name to take the extension from (defaults to $filePath)
      */
-    public static function checkMimeType(string $filePath): bool
+    public static function checkMimeType(string $filePath, ?string $fileName = null): bool
     {
         $flag = false;
-        $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        $extension = strtolower(pathinfo($fileName ?? $filePath, PATHINFO_EXTENSION));
 
         if (array_key_exists($extension, MimeTypes::$mimeTypes)) {
             $mimeType = explode(';', self::getMimeType($filePath));
