@@ -1,11 +1,15 @@
+/**
+ * German translation of the upload dialog (uppload), including the error messages of the upload middleware.
+ * Keys must match en_master.js.
+ */
 export const de_master = {
   upload: "Hochladen",
   cancel: "Abbrechen",
   close: "Schließen",
-  uploading: "Hochladen ...",
+  uploading: "Wird hochgeladen ...",
   uploaded: "Hochgeladen",
-  fetching: "Bild abrufen von $1$ ...",
-  poweredBy: "Ermöglicht durch $1$",
+  fetching: "Bild wird von $1$ abgerufen ...",
+  poweredBy: "Bereitgestellt von $1$",
   needHelp: "Benötigen Sie Hilfe?",
   units: {
     px: "px",
@@ -15,9 +19,9 @@ export const de_master = {
   errors: {
     response_not_ok: "Beim Abrufen dieser Datei ist ein Fehler aufgetreten",
     unable_to_search: "Bei der Suche ist ein Fehler aufgetreten",
-    invalid_service_url: "Dies ist keine $1$ -URL",
+    invalid_service_url: "Dies ist keine $1$-URL",
     invalid_url: "Diese URL ist ungültig",
-    upload_aborted: "Dein Upload wurde abgebrochen",
+    upload_aborted: "Ihr Upload wurde abgebrochen",
     upload_error: "Beim Hochladen dieser Datei ist ein Fehler aufgetreten",
     file_type_not_allowed: "Dieser Dateityp wird nicht unterstützt",
     file_too_large: "Die Datei muss kleiner als $1$ sein",
@@ -33,12 +37,12 @@ export const de_master = {
     uppload_rate_limit_exceeded: "Zu viele Uploads. Bitte versuchen Sie es später erneut",
   },
   help: {
-    loading: "Ladehilfe...",
+    loading: "Hilfe wird geladen ...",
     close: "Hilfe schließen",
   },
   services: {
     default: {
-      heading: "Wählen Sie ein Bild aus",
+      heading: "Bild auswählen",
     },
     local: {
       title: "Wählen Sie eine Datei",
@@ -48,17 +52,17 @@ export const de_master = {
     },
     camera: {
       title: "Kamera",
-      button: "Webcam Foto",
+      button: "Foto mit der Webcam",
       switch: "Kamera wechseln",
-      waiting: "Warten auf Kameraerlaubnis ...",
+      waiting: "Warten auf den Kamerazugriff ...",
       unableToRead:
         "Wir können das Video nicht von Ihrer Kamera lesen. Dies kann daran liegen, dass Sie nicht die erforderliche Berechtigung erteilt haben oder dass Ihr Gerät den Kamerazugriff nicht unterstützt.",
     },
     microlink: {
-      button: "Import von $1$",
-      label: "$1$ $2$ URL",
-      placeholder: "Geben Sie eine URL von 1 bis 2 US-Dollar ein",
-      type: "Post",
+      button: "Von $1$ importieren",
+      label: "URL ($1$ $2$)",
+      placeholder: "URL eingeben ($1$ $2$)",
+      type: "Beitrag",
     },
     url: {
       title: "Direkte URL",
@@ -73,11 +77,11 @@ export const de_master = {
     },
     flickr: {
       title: "Flickr",
-      type: "ein foto",
+      type: "Foto",
     },
     ninegag: {
       title: "9GAG",
-      type: "ein foto",
+      type: "Foto",
     },
     deviantart: {
       title: "DeviantArt",
@@ -91,15 +95,15 @@ export const de_master = {
     },
     pinterest: {
       title: "Pinterest",
-      type: "Stift",
+      type: "Pin",
     },
     flipboard: {
       title: "Flipboard",
-      type: "artikel",
+      type: "Artikel",
     },
     fotki: {
-      title: "Fotos",
-      type: "ein foto",
+      title: "Fotki",
+      type: "Foto",
     },
     linkedin: {
       title: "LinkedIn",
@@ -111,26 +115,26 @@ export const de_master = {
       title: "Tumblr",
     },
     weheartit: {
-      title: "Wir lieben es",
+      title: "We Heart It",
     },
     screenshot: {
       title: "Bildschirmfoto",
       button: "Screenshot machen",
       label: "URL der Webseite",
       placeholder: "Geben Sie eine URL ein",
-      loading: "Machen Sie einen Screenshot ...",
+      loading: "Screenshot wird erstellt ...",
     },
     search: {
-      button: "Suchen Sie nach $1$",
-      label: "Suchen Sie nach einem Bild",
-      placeholder: "Suche nach etwas",
-      imagesPoweredBy: "Bilder möglich gemacht von $1$",
+      button: "Auf $1$ suchen",
+      label: "Nach einem Bild suchen",
+      placeholder: "Suchbegriff eingeben",
+      imagesPoweredBy: "Bilder bereitgestellt von $1$",
     },
     giphy: {
       title: "GIPHY",
     },
     unsplash: {
-      title: "Aufspritzen",
+      title: "Unsplash",
     },
     pixabay: {
       title: "Pixabay",
@@ -141,7 +145,7 @@ export const de_master = {
   },
   effects: {
     preview: {
-      title: "Beispiel",
+      title: "Vorschau",
     },
     filters: {
       title: "Filter",
@@ -179,13 +183,13 @@ export const de_master = {
       title: "Graustufen",
     },
     "hue-rotate": {
-      title: "Farbton drehen",
+      title: "Farbton",
     },
     invert: {
       title: "Invertieren",
     },
     saturate: {
-      title: "Sättigen",
+      title: "Sättigung",
     },
     sepia: {
       title: "Sepia",

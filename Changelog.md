@@ -61,6 +61,7 @@ rewritten, so please read the breaking changes before updating.
 
 - `max-file-size` attribute of the upload field.
 - Upload errors no longer write `undefined` into the form field.
+- Wrong machine translations in the German upload dialog (e.g. "Aufspritzen" for Unsplash).
 - The upload button no longer submits the form (already in 1.x since 2023-08-06).
 
 ### Security

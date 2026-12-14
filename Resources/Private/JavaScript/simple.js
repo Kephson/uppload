@@ -8,7 +8,7 @@ import {
 } from "uppload";
 import {typo3Uploader} from "./uploader.js";
 import {en_master} from "../I18n/en_master.js";
-import {de_master} from "../I18n/de_master.ts";
+import {de_master} from "../I18n/de_master.js";
 
 /**
  * Translations of the upload dialog by language code (attribute "data-lang", label "dialog_language")
