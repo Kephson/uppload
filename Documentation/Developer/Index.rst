@@ -90,14 +90,21 @@ Error response
                 extension without known MIME types
         *   -   ``invalid_upload_directory``
             -   500
-            -   Storage missing, not public or not local; upload folder can not
-                be created
+            -   Storage missing, not public, not local or not writable; upload
+                folder can not be created; file could not be added
         *   -   ``internal_error``
             -   500
             -   Unexpected error; details are only written to the TYPO3 log
 
 File names are reduced to the characters ``a-z``, ``A-Z``, ``0-9``, ``_`` and
-``.``. If a file with the same name exists, a unique prefix is added.
+``.``. The validated file is added to the upload folder with the file
+abstraction layer (:php:`ResourceStorage::addFile()`): it is indexed in
+``sys_file`` (with metadata such as width and height), and the FAL events
+:php:`BeforeFileAddedEvent` and :php:`AfterFileAddedEvent` (and
+:php:`AfterFolderAddedEvent` for the random folder of
+:confval:`obscure_dir <uppload-obscure-dir>`) are dispatched, for example for
+image optimisation. If a file with the same name exists, a number is appended,
+for example ``image_01.png``.
 
 ..  _developer-session:
 

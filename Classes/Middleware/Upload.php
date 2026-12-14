@@ -23,9 +23,12 @@ use Throwable;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\NormalizedParams;
-use TYPO3\CMS\Core\Resource\Exception\UploadSizeException;
+use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
+use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
+use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Validation\ResultException;
 use EHAERER\Uppload\Exception\AuthenticationException;
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\Exception\InvalidArgument;
@@ -100,19 +103,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     private string $remoteAddress = '';
 
     /**
-     * Absolute filesystem path of the upload directory (without trailing slash)
+     * Configured upload folder (FAL)
      */
-    private string $uploadPath = '';
-
-    /**
-     * Subdirectory of this upload, relative to the configured upload folder ("" for none)
-     */
-    private string $subDirectory = '';
-
-    /**
-     * Public URL of the upload directory (without trailing slash)
-     */
-    private string $uploadUrl = '';
+    private ?Folder $uploadFolder = null;
 
     /**
      * Public URL of the uploaded file
@@ -300,16 +293,17 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         // Check file extension
         FileValidation::checkFileExtension($this->getFileName(), $this->config['extensions']);
 
-        // Check the content while the file is still in the (non-public) temporary location
-        $this->validateUploadedFile();
-
-        // Get upload directory (absolute path and public URL)
-        $this->subDirectory = $this->getUploadSubDirectory($this->config['obscure_dir']);
-        $this->uploadPath = rtrim($this->config['upload_dir'] . '/' . $this->subDirectory, '/');
-        $this->uploadUrl = rtrim($this->config['upload_url'] . '/' . $this->subDirectory, '/');
-        Filesystem::createFolder($this->uploadPath);
-
-        $this->uploadFile();
+        // Check the content while the file is still in the (non-public) temporary location, then add it via FAL
+        [$temporaryPath, $isCopy] = $this->getTemporaryFilePath();
+        try {
+            $this->validateUploadedFile($temporaryPath);
+            $this->uploadFile($temporaryPath, $this->getTargetFolder());
+        } finally {
+            // FAL moves the file; a copy that was not added (validation failed) is removed here
+            if ($isCopy && is_file($temporaryPath)) {
+                @unlink($temporaryPath);
+            }
+        }
     }
 
     /**
@@ -396,7 +390,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Process the configuration: resolve the FAL folder (combined identifier) to an absolute path and a public URL.
+     * Process the configuration: resolve the FAL folder (combined identifier) and its absolute path.
      */
     protected function processConfig(): void
     {
@@ -406,15 +400,15 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             throw new InvalidArgument\InvalidUploadDirectoryException('Upload folder is not publicly accessible.', 4810257391);
         }
 
+        $this->uploadFolder = $folder;
         $this->config['upload_dir'] = Filesystem::getAbsoluteFolderPath($folder);
-        $this->config['upload_url'] = rtrim($this->getWebAbsoluteUrl($publicUrl), '/');
     }
 
     /**
      * Get the configured upload folder (FAL combined identifier, e.g. "1:form_uploads"); a missing folder is created.
      *
      * @throws InvalidArgument\InvalidConfigurationException if the upload path is not a combined identifier
-     * @throws InvalidArgument\InvalidUploadDirectoryException if the storage is missing, not public / local or the folder can not be created
+     * @throws InvalidArgument\InvalidUploadDirectoryException|InsufficientFolderAccessPermissionsException if the storage is missing, not public / local or the folder can not be created
      */
     protected function getUploadFolder(): Folder
     {
@@ -448,24 +442,33 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Get the subdirectory (relative to the configured upload folder) for this upload.
+     * Get the folder for this upload: the configured upload folder or, with "obscure_dir", a new random subfolder.
      *
-     * @throws Exception
+     * @throws InvalidArgument\InvalidUploadDirectoryException if the subfolder can not be created
      */
-    protected function getUploadSubDirectory(bool $obscure = false): string
+    protected function getTargetFolder(): Folder
     {
-        return $obscure ? Filesystem::getRandomDirName(20) : '';
+        if (!$this->config['obscure_dir']) {
+            return $this->uploadFolder;
+        }
+
+        try {
+            return $this->uploadFolder->createFolder(Filesystem::getRandomDirName(20));
+        } catch (Throwable $exception) {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to create upload directory.', 3861047225, $exception);
+        }
     }
 
     /**
-     * Validate the uploaded file (size, MIME type, image dimensions) before it is moved into the public upload folder.
+     * Validate the uploaded file (size, MIME type, image dimensions) before it is added to the public upload folder.
      *
+     * @param string $temporaryPath Local, non-public file with the content of the upload
      * @throws InvalidMimeTypeException
      * @throws InvalidArgument\InvalidFileSizeException
      * @throws InvalidArgument\InvalidImageDimensionsException
      * @throws InvalidArgument\InvalidConfigurationException
      */
-    protected function validateUploadedFile(): void
+    protected function validateUploadedFile(string $temporaryPath): void
     {
         // An allowed extension without MIME type mapping is a configuration error (fail closed, logged as server error)
         if ($this->config['check_mime'] && !FileValidation::hasMimeTypeMapping($this->getFileName())) {
@@ -476,27 +479,26 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             );
         }
 
-        [$temporaryPath, $isCopy] = $this->getTemporaryFilePath();
-        try {
-            $maxFileSize = (int)$this->config['max_file_size'];
-            if ($maxFileSize > 0 && (int)filesize($temporaryPath) > $maxFileSize) {
-                throw new InvalidArgument\InvalidFileSizeException(
-                    'File exceeds the maximum file size of ' . $maxFileSize . ' bytes.',
-                    3861047222
-                );
-            }
-
-            // The temporary file has no file extension, so the extension is taken from the client file name
-            if ($this->config['check_mime'] && !FileValidation::checkMimeType($temporaryPath, $this->getFileName())) {
-                throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399627);
-            }
-
-            $this->validateImageDimensions($temporaryPath);
-        } finally {
-            if ($isCopy) {
-                @unlink($temporaryPath);
-            }
+        $fileSize = (int)filesize($temporaryPath);
+        $maxFileSize = (int)$this->config['max_file_size'];
+        if ($maxFileSize > 0 && $fileSize > $maxFileSize) {
+            throw new InvalidArgument\InvalidFileSizeException(
+                'File exceeds the maximum file size of ' . $maxFileSize . ' bytes.',
+                3861047222
+            );
         }
+        // Same limit as TYPO3's UploadedFile::moveTo() and ResourceStorage::addUploadedFile()
+        $maxUploadFileSize = GeneralUtility::getMaxUploadFileSize() * 1024;
+        if ($maxUploadFileSize > 0 && $fileSize >= $maxUploadFileSize) {
+            throw new InvalidArgument\InvalidFileSizeException('File exceeds the maximum upload size of TYPO3.', 3861047217);
+        }
+
+        // The temporary file has no file extension, so the extension is taken from the client file name
+        if ($this->config['check_mime'] && !FileValidation::checkMimeType($temporaryPath, $this->getFileName())) {
+            throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399627);
+        }
+
+        $this->validateImageDimensions($temporaryPath);
     }
 
     /**
@@ -540,7 +542,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      * Get a local, non-public file with the content of the upload for validation.
      *
      * Normally this is the PHP upload temp file. If the uploaded file only provides a stream, its content is copied
-     * into a temporary file in var/transient/ (deleted after validation).
+     * into a temporary file in var/transient/ (moved by FAL, or deleted if the upload is rejected).
      *
      * @return array{0: string, 1: bool} Path of the temporary file and whether it is a copy
      */
@@ -572,45 +574,47 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Move the uploaded file into the upload directory.
+     * Add the validated file to the upload folder via FAL (file is indexed, FAL events are dispatched).
      *
+     * An existing file name gets a number appended (FAL DuplicationBehavior::RENAME).
+     *
+     * @param string $temporaryPath Local file with the validated content (moved into the storage)
      * @throws Exception
      */
-    protected function uploadFile(): void
+    protected function uploadFile(string $temporaryPath, Folder $targetFolder): void
     {
-        $filename = $this->getFileName();
-        if (is_file($this->uploadPath . '/' . $filename)) {
-            $filename = uniqid() . '_' . $filename;
-        }
-        // File name only contains [\w._], so it needs no URL encoding
-        $filePath = $this->uploadPath . '/' . $filename;
-        $fileUrl = $this->uploadUrl . '/' . $filename;
-
         try {
-            $this->uploadedFile->moveTo($filePath);
-        } catch (UploadSizeException $exception) {
-            throw new InvalidArgument\InvalidFileSizeException('File exceeds the maximum upload size of TYPO3.', 3861047217, $exception);
-        } catch (\RuntimeException|\InvalidArgumentException $exception) {
-            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to move uploaded file.', 3861047218, $exception);
-        }
-        if (!is_file($filePath)) {
-            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to move uploaded file.', 3861047219);
+            $file = $targetFolder->getStorage()->addFile(
+                $temporaryPath,
+                $targetFolder,
+                $this->getFileName(),
+                DuplicationBehavior::RENAME
+            );
+        } catch (ResultException $exception) {
+            // TYPO3 resource consistency check (file extension / MIME type)
+            throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399629, $exception);
+        } catch (IllegalFileExtensionException $exception) {
+            throw new InvalidArgument\InvalidFileExtensionException('File extension is not allowed.', 3861047226, $exception);
+        } catch (Throwable $exception) {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to add uploaded file.', 3861047218, $exception);
         }
 
-        $this->processFile($filePath, $fileUrl);
+        $publicUrl = (string)$file->getPublicUrl();
+        if ($publicUrl === '') {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Uploaded file has no public URL.', 3861047219);
+        }
+
+        $this->processFile($this->getWebAbsoluteUrl($publicUrl));
     }
 
     /**
-     * Process uploaded file.
+     * Remember the URL of the uploaded file (response, optionally session for the submit check).
      *
-     * @param string $filePath Absolute path of the uploaded file
      * @param string $fileUrl Public URL of the uploaded file
      */
-    protected function processFile(string $filePath, string $fileUrl): void
+    protected function processFile(string $fileUrl): void
     {
-        // File extension and MIME type were validated before the file was moved here (see validateUploadedFile())
-        GeneralUtility::fixPermissions($filePath);
-
+        // File extension and MIME type were validated before the file was added (see validateUploadedFile())
         if ($this->config['save_session']) {
             $this->updateDataInSession($fileUrl, self::SESSION_KEY_FILES);
         }

@@ -39,7 +39,7 @@ apply to all sites of the installation.
 
     Target folder as combined identifier ``<storage uid>:<folder>``, for
     example ``1:form_uploads`` or ``1:uploads/forms``. The storage must be a
-    public local storage. The default is the folder :file:`form_uploads` in the
+    public, local and writable storage. The default is the folder :file:`form_uploads` in the
     storage with the uid 1, usually :file:`fileadmin/form_uploads/`.
 
     If the folder does not exist, it is created with the first upload,

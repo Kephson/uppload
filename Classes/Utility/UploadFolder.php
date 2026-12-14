@@ -55,6 +55,10 @@ final class UploadFolder
         if ($storage->getDriverType() !== 'Local' || !$storage->isPublic()) {
             throw new InvalidUploadDirectoryException('Upload folder must be in a public local storage.', 4810257395);
         }
+        // Files are added (and deleted by the cleanup command) via FAL, which requires a writable storage
+        if (!$storage->isWritable()) {
+            throw new InvalidUploadDirectoryException('Storage of the upload folder is not writable.', 4810257399);
+        }
 
         if ($storage->hasFolder('/' . $folderIdentifier . '/')) {
             return $storage->getFolder('/' . $folderIdentifier . '/');

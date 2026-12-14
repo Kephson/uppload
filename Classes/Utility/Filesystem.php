@@ -54,25 +54,6 @@ class Filesystem
     }
 
     /**
-     * Create upload folder.
-     *
-     * @param string $absolutePath Absolute path of the folder
-     */
-    public static function createFolder(string $absolutePath): void
-    {
-        if (is_dir($absolutePath)) {
-            return;
-        }
-
-        // Create target dir
-        try {
-            GeneralUtility::mkdir_deep($absolutePath);
-        } catch (Exception $exception) {
-            throw new InvalidUploadDirectoryException('Failed to create upload directory.', $exception->getCode(), $exception);
-        }
-    }
-
-    /**
      * Generate random string.
      *
      * @param int $length

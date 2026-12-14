@@ -51,7 +51,7 @@ Admin Tools > Settings > Extension Configuration > uppload
 | Setting | Default | Description |
 |---|---|---|
 | `frontend_user_required` | `1` | Only logged-in frontend users may upload files. Anonymous uploads are rejected with HTTP 403 and an error message in the upload dialog. Disabling it allows anyone to upload files into a public folder – only do this if you really need anonymous uploads. |
-| `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`) in a public local storage. A missing folder is created with the first upload. |
+| `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`) in a public, local and writable storage. A missing folder is created with the first upload. Uploaded files are added and indexed via FAL. |
 | `save_session` | `1` | Store uploaded file URLs and error messages in the frontend user session. Required for the submit check: on form submit, the value of an "Image upload" field must be an image uploaded in the same session, otherwise Powermail shows a validation error. After a successful submit the URLs are removed from the session. Disabling this setting also disables the check, so any URL could be submitted. |
 | `file_extensions` | `jpg,png,jpeg` | Comma-separated list of allowed file extensions. |
 | `check_mime` | `1` | Check that the MIME type of an uploaded file matches its extension. |

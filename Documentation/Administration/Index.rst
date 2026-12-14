@@ -118,6 +118,6 @@ job.
     links in the sent mails then lead nowhere. The upload folder is shared by
     all forms. Check the result with ``--dry-run`` first.
 
-The uploaded files are not indexed in the TYPO3 file abstraction layer (FAL)
-when they are uploaded. They are indexed when an editor opens the folder in
-the file list module.
+Uploaded files are indexed in the TYPO3 file abstraction layer (FAL) and are
+listed with their metadata in the file list module. The cleanup command
+deletes files via FAL as well, so their index records are removed too.
