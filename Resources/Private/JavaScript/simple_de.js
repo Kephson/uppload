@@ -6,8 +6,8 @@ import {
   Local,
   Crop,
   Rotate,
-  xhrUploader,
 } from "uppload";
+import {typo3Uploader} from "./uploader.js";
 
 const upploadElements = document.getElementsByClassName('powermail_uppload');
 
@@ -22,7 +22,7 @@ Array.prototype.forEach.call(upploadElements, function (el) {
 
   let uploader = new Uppload({
     lang: de_master,
-    uploader: xhrUploader({
+    uploader: typo3Uploader({
       endpoint: "/?uppload=1",
       fileKeyName: "file"
     }),

@@ -21,6 +21,12 @@ export const de_master = {
     upload_error: "Beim Hochladen dieser Datei ist ein Fehler aufgetreten",
     file_type_not_allowed: "Dieser Dateityp wird nicht unterstützt",
     file_too_large: "Die Datei muss kleiner als $1$ sein",
+    uppload_authentication: "Bitte melden Sie sich an, um Dateien hochzuladen",
+    uppload_invalid_argument: "Die Upload-Anfrage ist ungültig",
+    uppload_invalid_configuration: "Der Upload ist nicht korrekt konfiguriert",
+    uppload_invalid_file_extension: "Dieser Dateityp ist nicht erlaubt",
+    uppload_invalid_mime_type: "Der Dateiinhalt passt nicht zum Dateityp",
+    uppload_invalid_upload_directory: "Das Upload-Verzeichnis ist nicht verfügbar",
   },
   help: {
     loading: "Ladehilfe...",

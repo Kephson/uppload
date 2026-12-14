@@ -5,9 +5,9 @@ import {
   Local,
   Crop,
   Rotate,
-  en,
-  xhrUploader,
 } from "uppload";
+import {typo3Uploader} from "./uploader.js";
+import {en_master} from "../I18n/en_master.js";
 
 const upploadElements = document.getElementsByClassName('powermail_uppload');
 
@@ -21,8 +21,8 @@ Array.prototype.forEach.call(upploadElements, function (el) {
   let maxFileSize = el.dataset.maxFileSize;
 
   let uploader = new Uppload({
-    lang: en,
-    uploader: xhrUploader({
+    lang: en_master,
+    uploader: typo3Uploader({
       endpoint: "/?uppload=1",
       fileKeyName: "file"
     }),
