@@ -78,7 +78,7 @@ vendor/bin/typo3 uppload:cleanup --min-age=7
 
 ### 4.3 Changelog
 
-Please have a look into the [Github repository][3].
+See [Changelog.md](Changelog.md).
 
 ### 4.4 Release Management
 
