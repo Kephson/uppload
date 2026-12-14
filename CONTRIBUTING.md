@@ -55,8 +55,17 @@ docker run --rm --pull=never -v "$(pwd)":/project ghcr.io/typo3-documentation/re
     --config=Documentation --no-progress --fail-on-log
 ```
 
-There are no automated tests yet: please test uploads in the frontend (logged in and, if relevant, anonymous) and the
-form submit with your change.
+Run the tests (functional tests use SQLite here, any database supported by `typo3/testing-framework` works):
+
+```bash
+ddev exec .Build/bin/phpunit -c Build/phpunit/UnitTests.xml
+ddev exec typo3DatabaseDriver=pdo_sqlite .Build/bin/phpunit -c Build/phpunit/FunctionalTests.xml
+```
+
+Add tests for new behaviour: unit tests in `Tests/Unit/`, tests of the upload endpoint in `Tests/Functional/`.
+GitHub Actions (`.github/workflows/ci.yml`) runs all these checks and tests for every push and pull request.
+The upload dialog itself has no automated tests: please also test uploads in the frontend (logged in and, if relevant,
+anonymous) and the form submit with your change.
 
 ## JavaScript and CSS
 

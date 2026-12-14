@@ -301,3 +301,23 @@ Add a language to the upload dialog
     ``dialog_language`` and the target ``fr``. The partial passes this value
     to the upload dialog (``data-lang``); unknown values fall back to
     English.
+
+..  _developer-tests:
+
+Tests
+=====
+
+Unit tests (:file:`Tests/Unit/`) cover the file validation, the path helpers
+and the upload token. Functional tests (:file:`Tests/Functional/`) send
+requests to the upload middleware with the real dependency injection
+container, a database and the FAL storage :file:`fileadmin/`.
+
+..  code-block:: bash
+
+    .Build/bin/phpunit -c Build/phpunit/UnitTests.xml
+    typo3DatabaseDriver=pdo_sqlite .Build/bin/phpunit -c Build/phpunit/FunctionalTests.xml
+
+The GitHub Actions workflow :file:`.github/workflows/ci.yml` runs these tests
+with PHP 8.2, 8.3 and 8.4, checks :file:`composer.json`, runs Rector and
+Fractor, checks that the committed JavaScript build matches the sources and
+renders the documentation.

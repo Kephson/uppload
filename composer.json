@@ -45,6 +45,11 @@
 			"EHAERER\\Uppload\\": "Classes"
 		}
 	},
+	"autoload-dev": {
+		"psr-4": {
+			"EHAERER\\Uppload\\Tests\\": "Tests"
+		}
+	},
 	"config": {
 		"allow-plugins": {
 			"a9f/fractor-extension-installer": true,

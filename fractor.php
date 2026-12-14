@@ -22,9 +22,10 @@ return FractorConfiguration::configure()
         __DIR__ . '/var',
         __DIR__ . '/node_modules',
         __DIR__ . '/Documentation-GENERATED-temp',
-        // IDE settings; guides.xml would only be reformatted
+        // IDE settings; guides.xml and the PHPUnit configurations would only be reformatted
         __DIR__ . '/.idea',
         __DIR__ . '/Documentation',
+        __DIR__ . '/Build/phpunit',
     ])
     ->withOptions([
         XmlProcessorOption::INDENT_CHARACTER => Indent::STYLE_SPACE,

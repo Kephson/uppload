@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EHAERER\Uppload\Tests\Functional\Middleware;
+
+/**
+ * This file is part of the "uppload" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ */
+
+use EHAERER\Uppload\Middleware\Upload;
+use EHAERER\Uppload\Security\UploadToken;
+use EHAERER\Uppload\Session\UploadSession;
+use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use TYPO3\CMS\Core\Http\NormalizedParams;
+use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\UploadedFile;
+use TYPO3\CMS\Core\Session\UserSession;
+use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+
+/**
+ * Upload endpoint with the real DI container, database and FAL storage "1:" (fileadmin/).
+ */
+final class UploadTest extends FunctionalTestCase
+{
+    private const FRONTEND_USER_ID = 7;
+
+    protected array $testExtensionsToLoad = [
+        'in2code/powermail',
+        'ehaerer/uppload',
+    ];
+
+    protected array $configurationToUseInTestInstance = [
+        'EXTENSIONS' => [
+            'uppload' => [
+                'frontend_user_required' => '1',
+                'upload_path' => '1:form_uploads',
+                'save_session' => '1',
+                'file_extensions' => 'jpg,png,jpeg',
+                'check_mime' => '1',
+                'obscure_dir' => '0',
+                'max_file_size' => '10240',
+                'max_image_width' => '2000',
+                'max_image_height' => '2000',
+                'rate_limit' => '0',
+            ],
+        ],
+    ];
+
+    private string $fixturePath;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_file_storage.csv');
+        $this->fixturePath = $this->instancePath . '/typo3temp/var/tests/uppload-fixtures';
+        @mkdir($this->fixturePath, 0777, true);
+    }
+
+    #[Test]
+    public function otherRequestsArePassedOn(): void
+    {
+        $response = $this->get(Upload::class)->process(new ServerRequest('https://example.com/', 'GET'), $this->getHandler());
+
+        // answered by the next handler
+        self::assertSame(204, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function uploadRequiresPost(): void
+    {
+        $response = $this->process($this->createRequest('GET'));
+
+        self::assertSame(405, $response->getStatusCode());
+        self::assertSame('POST', $response->getHeaderLine('Allow'));
+    }
+
+    #[Test]
+    public function uploadWithoutValidTokenIsRejected(): void
+    {
+        $response = $this->process($this->createRequest('POST', $this->createImageFile('photo.png'), token: 'invalid'));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('invalid_request_token', $this->getJson($response)['error']['messageKey']);
+    }
+
+    #[Test]
+    public function uploadWithoutLoginIsRejectedByDefault(): void
+    {
+        $response = $this->process($this->createRequest('POST', $this->createImageFile('photo.png'), $this->createToken(0)));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('authentication', $this->getJson($response)['error']['messageKey']);
+        self::assertDirectoryDoesNotExist($this->instancePath . '/fileadmin/form_uploads');
+    }
+
+    #[Test]
+    public function tokenRequestWithoutLoginIsRejected(): void
+    {
+        $response = $this->process((new ServerRequest('https://example.com/?uppload=token', 'GET'))->withQueryParams(['uppload' => 'token']));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('authentication', $this->getJson($response)['error']['messageKey']);
+    }
+
+    #[Test]
+    public function tokenRequestReturnsValidTokenForLoggedInUser(): void
+    {
+        $request = (new ServerRequest('https://example.com/?uppload=token', 'GET'))
+            ->withQueryParams(['uppload' => 'token'])
+            ->withAttribute('frontend.user', $this->createFrontendUser());
+
+        $response = $this->process($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertTrue($this->get(UploadToken::class)->isValid($this->getJson($response)['token'], self::FRONTEND_USER_ID));
+    }
+
+    #[Test]
+    public function imageOfLoggedInUserIsAddedToTheUploadFolderAndSession(): void
+    {
+        $frontendUser = $this->createFrontendUser();
+        $request = $this->createRequest('POST', $this->createImageFile('my photo.png'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $frontendUser);
+
+        $response = $this->process($request);
+        $json = $this->getJson($response);
+
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        self::assertSame('/fileadmin/form_uploads/my_photo.png', $json['url']);
+        self::assertFileExists($this->instancePath . '/fileadmin/form_uploads/my_photo.png');
+        self::assertSame([$json['url']], $frontendUser->getSessionData(UploadSession::KEY_FILES));
+        // indexed by FAL
+        $row = $this->getConnectionPool()->getConnectionForTable('sys_file')
+            ->select(['identifier'], 'sys_file', ['storage' => 1, 'name' => 'my_photo.png'])->fetchAssociative();
+        self::assertSame('/form_uploads/my_photo.png', $row['identifier'] ?? null);
+    }
+
+    #[Test]
+    public function fileWithContentNotMatchingItsExtensionIsRejectedAndNotStored(): void
+    {
+        $file = $this->fixturePath . '/fake.png';
+        file_put_contents($file, '<?php echo "not an image";');
+        $request = $this->createRequest('POST', new UploadedFile($file, (int)filesize($file), UPLOAD_ERR_OK, 'fake.png', 'image/png'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $this->createFrontendUser());
+
+        $response = $this->process($request);
+
+        self::assertSame(415, $response->getStatusCode());
+        self::assertSame('invalid_mime_type', $this->getJson($response)['error']['messageKey']);
+        // rejected by the check of the extension in the temporary location (2244399629 would be the TYPO3 core check in FAL)
+        self::assertSame(2244399627, $this->getJson($response)['error']['code']);
+        self::assertFileDoesNotExist($this->instancePath . '/fileadmin/form_uploads/fake.png');
+    }
+
+    #[Test]
+    public function fileWithForbiddenExtensionIsRejected(): void
+    {
+        $request = $this->createRequest('POST', $this->createImageFile('image.svg'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $this->createFrontendUser());
+
+        $response = $this->process($request);
+
+        self::assertSame(415, $response->getStatusCode());
+        self::assertSame('invalid_file_extension', $this->getJson($response)['error']['messageKey']);
+    }
+
+    #[Test]
+    public function imageLargerThanTheConfiguredDimensionsIsRejected(): void
+    {
+        $request = $this->createRequest('POST', $this->createImageFile('large.png', 2001, 10), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $this->createFrontendUser());
+
+        $response = $this->process($request);
+
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame('invalid_image_dimensions', $this->getJson($response)['error']['messageKey']);
+    }
+
+    private function process(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->get(Upload::class)->process($request, $this->getHandler());
+    }
+
+    private function createRequest(string $method, ?UploadedFile $file = null, string $token = ''): ServerRequestInterface
+    {
+        $request = (new ServerRequest('https://example.com/?uppload=1', $method))
+            ->withQueryParams(['uppload' => '1'])
+            ->withAttribute('normalizedParams', new NormalizedParams(['HTTP_HOST' => 'example.com', 'REMOTE_ADDR' => '127.0.0.1', 'SCRIPT_NAME' => '/index.php'], [], '', ''));
+        if ($file !== null) {
+            $request = $request->withUploadedFiles(['file' => $file]);
+        }
+
+        return $token === '' ? $request : $request->withHeader(UploadToken::HEADER, $token);
+    }
+
+    private function createToken(int $frontendUserId): string
+    {
+        return $this->get(UploadToken::class)->create($frontendUserId);
+    }
+
+    private function createImageFile(string $clientFileName, int $width = 2, int $height = 2): UploadedFile
+    {
+        $path = $this->fixturePath . '/' . bin2hex(random_bytes(6));
+        imagepng(imagecreatetruecolor($width, $height), $path);
+
+        return new UploadedFile($path, (int)filesize($path), UPLOAD_ERR_OK, $clientFileName, 'image/png');
+    }
+
+    private function createFrontendUser(): FrontendUserAuthentication
+    {
+        $frontendUser = new FrontendUserAuthentication();
+        $frontendUser->initializeUserSessionManager();
+        $frontendUser->user = ['uid' => self::FRONTEND_USER_ID, 'username' => 'tester'];
+        $session = new \ReflectionProperty($frontendUser, 'userSession');
+        $session->setValue($frontendUser, UserSession::createNonFixated(bin2hex(random_bytes(16))));
+
+        return $frontendUser;
+    }
+
+    private function getJson(ResponseInterface $response): array
+    {
+        return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function getHandler(): RequestHandlerInterface
+    {
+        return new class () implements RequestHandlerInterface {
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return new Response(null, 204);
+            }
+        };
+    }
+}

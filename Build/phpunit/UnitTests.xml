@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+    PHPUnit configuration for the unit tests of the extension, based on the boilerplate of typo3/testing-framework.
+    Run from the project root, e.g.: .Build/bin/phpunit -c Build/phpunit/UnitTests.xml
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../../.Build/vendor/phpunit/phpunit/phpunit.xsd"
+         backupGlobals="true"
+         bootstrap="UnitTestsBootstrap.php"
+         cacheDirectory="../../.Build/.phpunit.cache"
+         cacheResult="false"
+         colors="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
+         displayDetailsOnTestsThatTriggerErrors="true"
+         displayDetailsOnTestsThatTriggerNotices="true"
+         displayDetailsOnTestsThatTriggerWarnings="true"
+         failOnDeprecation="true"
+         failOnNotice="true"
+         failOnRisky="true"
+         failOnWarning="true"
+         requireCoverageMetadata="false"
+>
+    <testsuites>
+        <testsuite name="Unit tests">
+            <directory>../../Tests/Unit/</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>../../Classes/</directory>
+        </include>
+    </source>
+    <php>
+        <ini name="display_errors" value="1"/>
+        <env name="TYPO3_CONTEXT" value="Testing"/>
+        <env name="TYPO3_PATH_ROOT" value=".Build/web" force="false"/>
+        <env name="TYPO3_PATH_WEB" value=".Build/web" force="false"/>
+    </php>
+</phpunit>
