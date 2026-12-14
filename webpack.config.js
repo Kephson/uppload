@@ -13,12 +13,8 @@ module.exports = {
       {
         test: /\.css$/,
         use: [
-          {
-            loader: MiniCssExtractPlugin.loader,
-            options: {
-              publicPath: path.resolve(__dirname, './Resources/Public/Uppload'),
-            },
-          },
+          // No publicPath: URLs of assets referenced in CSS stay relative to the CSS file (never a build machine path)
+          MiniCssExtractPlugin.loader,
           'css-loader'
         ],
       }
