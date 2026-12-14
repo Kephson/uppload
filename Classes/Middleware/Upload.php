@@ -13,12 +13,14 @@ use EHAERER\Uppload\Exception\InvalidArgument\InvalidMimeTypeException;
 use Exception;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UploadedFileInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Throwable;
 use TYPO3\CMS\Core\Http\JsonResponse;
+use TYPO3\CMS\Core\Resource\Exception\UploadSizeException;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -63,8 +65,6 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     public const SESSION_MAX_ENTRIES = 50;
 
-    private bool $chunkedUpload = false;
-
     private ?FrontendUserAuthentication $feUserObj = null;
 
     private ?array $config = [
@@ -103,6 +103,11 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     private string $sitePath = '/';
 
     /**
+     * File of the request field "file" (multipart/form-data)
+     */
+    private ?UploadedFileInterface $uploadedFile = null;
+
+    /**
      * @inheritDoc
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -122,6 +127,8 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             $this->config = $this->getUploadConfig();
             $this->feUserObj = $request->getAttribute('frontend.user');
             $this->sitePath = $request->getAttribute('normalizedParams')?->getSitePath() ?? '/';
+            $uploadedFile = $request->getUploadedFiles()['file'] ?? null;
+            $this->uploadedFile = $uploadedFile instanceof UploadedFileInterface ? $uploadedFile : null;
 
             $this->handleUpload();
 
@@ -185,7 +192,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             'message' => $message,
             'messageKey' => $key,
             'messageArguments' => [
-                'filename' => empty($_FILES) ? null : $this->getFileName(),
+                'filename' => $this->uploadedFile === null ? null : $this->getFileName(),
             ],
         ];
 
@@ -238,8 +245,13 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             throw new AuthenticationException('TYPO3 user session invalid.', 2275184029);
         }
 
-        // One file or chunked?
-        $this->chunkedUpload = (isset($_REQUEST['chunks']) && (int)$_REQUEST['chunks'] > 1);
+        // A single file in the field "file" is required
+        if ($this->uploadedFile === null) {
+            throw new InvalidArgumentException('No file uploaded.', 3861047215);
+        }
+        if ($this->uploadedFile->getError() !== UPLOAD_ERR_OK) {
+            throw new InvalidArgumentException('File upload failed (error ' . $this->uploadedFile->getError() . ').', 3861047216);
+        }
 
         // Check file extension
         FileValidation::checkFileExtension($this->getFileName(), $this->config['extensions']);
@@ -380,18 +392,13 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Gets the uploaded file name from request.
-     *
-     * @return string
+     * Gets the sanitized client file name of the uploaded file.
      */
     protected function getFileName(): string
     {
-        $filename = uniqid('file_', true);
-
-        if (isset($_REQUEST['name'])) {
-            $filename = $_REQUEST['name'];
-        } elseif (!empty($_FILES)) {
-            $filename = $_FILES['file']['name'];
+        $filename = (string)$this->uploadedFile?->getClientFilename();
+        if ($filename === '') {
+            $filename = uniqid('file_', true);
         }
 
         return preg_replace('#[^\w._]+#', '_', $filename);
@@ -404,17 +411,6 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     protected function getUploadSubDirectory(string $userDirectory = '', bool $obscure = false): string
     {
-        if ($this->chunkedUpload) {
-            $chunkedSubDirectory = $this->getSessionData('chunk_path');
-            if (is_string($chunkedSubDirectory)
-                && file_exists(rtrim($this->config['upload_dir'] . '/' . $chunkedSubDirectory, '/') . '/' . $this->getFileName() . '.part')
-            ) {
-                return $chunkedSubDirectory;
-            }
-            // Reset session
-            $this->saveDataInSession(null, 'chunk_path');
-        }
-
         $parts = [];
         if ($userDirectory !== '') {
             $parts[] = $userDirectory;
@@ -427,21 +423,12 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Handles file upload.
+     * Move the uploaded file into the upload directory.
      *
-     * Copyright 2013, Moxiecode Systems AB
-     * Released under GPL License.
-     *
-     * License: http://www.plupload.com/license
-     * Contributing: http://www.plupload.com/contributing
+     * @throws Exception
      */
     protected function uploadFile(): void
     {
-        // Get additional parameters
-        $chunk = isset($_REQUEST['chunk']) ? (int)$_REQUEST['chunk'] : 0;
-        $chunks = isset($_REQUEST['chunks']) ? (int)$_REQUEST['chunks'] : 0;
-
-        // Clean the fileName for security reasons
         $filename = $this->getFileName();
         if (is_file($this->uploadPath . '/' . $filename)) {
             $filename = uniqid() . '_' . $filename;
@@ -450,42 +437,18 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         $filePath = $this->uploadPath . '/' . $filename;
         $fileUrl = $this->uploadUrl . '/' . $filename;
 
-        // Open temp file
-        if (!$out = @fopen(sprintf('%s.part', $filePath), $chunks !== 0 ? 'ab' : 'wb')) {
-            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to open output stream.', 102);
+        try {
+            $this->uploadedFile->moveTo($filePath);
+        } catch (UploadSizeException $exception) {
+            throw new InvalidArgumentException('File exceeds the maximum upload size.', 3861047217, $exception);
+        } catch (\RuntimeException|\InvalidArgumentException $exception) {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to move uploaded file.', 3861047218, $exception);
+        }
+        if (!is_file($filePath)) {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to move uploaded file.', 3861047219);
         }
 
-        if (!empty($_FILES)) {
-            if ($_FILES['file']['error'] || !is_uploaded_file($_FILES['file']['tmp_name'])) {
-                throw new InvalidArgumentException('Failed to move uploaded file.', 103);
-            }
-
-            // Read binary input stream and append it to temp file
-            if (!$in = @fopen($_FILES['file']['tmp_name'], 'rb')) {
-                throw new InvalidArgumentException('Failed to open input stream.', 101);
-            }
-        } elseif (!$in = @fopen('php://input', 'rb')) {
-            throw new InvalidArgumentException('Failed to open input stream.', 101);
-        }
-
-        while ($buff = fread($in, 4096)) {
-            fwrite($out, $buff);
-        }
-
-        @fclose($out);
-        @fclose($in);
-
-        // Check if file has been uploaded
-        if (!$chunks || $chunk == $chunks - 1) {
-            // Strip the temp .part suffix off
-            rename($filePath . '.part', $filePath);
-            $this->processFile($filePath, $fileUrl);
-        }
-
-        // save chunked upload subdirectory
-        if ($this->chunkedUpload) {
-            $this->saveDataInSession($this->subDirectory, 'chunk_path');
-        }
+        $this->processFile($filePath, $fileUrl);
     }
 
     /**
