@@ -41,7 +41,11 @@ class Filesystem
 
         // Same calculation as LocalDriver::calculateBasePath()
         $configuration = $storage->getConfiguration();
-        $basePath = (string)($configuration['basePath'] ?? '');
+        $basePath = trim((string)($configuration['basePath'] ?? ''));
+        if ($basePath === '') {
+            // LocalDriver rejects this as well; never fall back to the web root
+            throw new InvalidUploadDirectoryException('Storage of the upload folder has no base path.', 4810257397);
+        }
         if (($configuration['pathType'] ?? 'relative') === 'relative') {
             $basePath = Environment::getPublicPath() . '/' . $basePath;
         }

@@ -56,16 +56,19 @@ is loaded automatically for all pages, no action is needed.
 
 ..  _installation-folder:
 
-Create the upload folder
-========================
+Check the upload folder
+=======================
 
-Create the upload folder in the file list module. The default is the folder
-:file:`form_uploads` in the storage with the uid 1, usually
-:file:`fileadmin/form_uploads/`. Another folder can be configured in the
-:ref:`extension settings <configuration-extension>`.
+The images are stored in the folder :file:`form_uploads` in the storage with
+the uid 1, usually :file:`fileadmin/form_uploads/`. Another folder can be
+configured in the :ref:`extension settings <configuration-extension>`.
 
-The folder must be in a **public local** storage. Otherwise every upload fails
-with the message that the upload directory is not available.
+The folder is created with the first upload if it does not exist. You can also
+create it in the file list module beforehand.
+
+The storage must be **public** and **local**, and the web server must be able
+to write into it. Otherwise every upload fails with the message that the
+upload directory is not available; the reason is written to the TYPO3 log.
 
 ..  _installation-login:
 

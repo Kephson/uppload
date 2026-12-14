@@ -32,7 +32,7 @@ Download and install the [extension][2] with the extension manager module.
 2) Include the TypoScript, either
    * by adding the site set **"Uppload image upload for Powermail"** (`ehaerer/uppload`) to your site configuration (recommended for TYPO3 13), or
    * by including the static template **"Uppload image upload for Powermail"** in your TypoScript template record.
-3) Create the upload folder configured in the extension settings (default: `form_uploads` in the default storage `fileadmin/`, i.e. `1:form_uploads`).
+3) Check the upload folder configured in the extension settings (default: `form_uploads` in the default storage `fileadmin/`, i.e. `1:form_uploads`). It is created with the first upload if it does not exist; the storage must be public, local and writable.
 4) Add a field of type **"Image upload"** to your Powermail form.
 5) **Frontend login:** by default only logged-in frontend users can upload images (see setting `frontend_user_required` below).
    Place the form on an access-restricted page or disable the setting if anonymous visitors must be able to upload.
@@ -51,7 +51,7 @@ Admin Tools > Settings > Extension Configuration > uppload
 | Setting | Default | Description |
 |---|---|---|
 | `frontend_user_required` | `1` | Only logged-in frontend users may upload files. Anonymous uploads are rejected with HTTP 403 and an error message in the upload dialog. Disabling it allows anyone to upload files into a public folder – only do this if you really need anonymous uploads. |
-| `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`). The folder must exist. |
+| `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`) in a public local storage. A missing folder is created with the first upload. |
 | `save_session` | `1` | Store uploaded file URLs and error messages in the frontend user session. Required for the submit check: on form submit, the value of an "Image upload" field must be an image uploaded in the same session, otherwise Powermail shows a validation error. After a successful submit the URLs are removed from the session. Disabling this setting also disables the check, so any URL could be submitted. |
 | `file_extensions` | `jpg,png,jpeg` | Comma-separated list of allowed file extensions. |
 | `check_mime` | `1` | Check that the MIME type of an uploaded file matches its extension. |

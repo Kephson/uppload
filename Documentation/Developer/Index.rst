@@ -70,7 +70,8 @@ Error response
             -   Invalid extension configuration
         *   -   ``invalid_upload_directory``
             -   500
-            -   Upload folder missing, not public or not in a local storage
+            -   Storage missing, not public or not local; upload folder can not
+                be created
         *   -   ``internal_error``
             -   500
             -   Unexpected error; details are only written to the TYPO3 log
