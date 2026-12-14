@@ -58,13 +58,21 @@ Error response
             -   No frontend user logged in, but login is required
         *   -   ``invalid_argument``
             -   400 / 405
-            -   No file, PHP upload error, file too large, wrong HTTP method
+            -   No file, PHP upload error, wrong HTTP method
         *   -   ``invalid_file_extension``
             -   415
             -   File extension not allowed
         *   -   ``invalid_mime_type``
             -   415
             -   MIME type does not match the file extension
+        *   -   ``invalid_file_size``
+            -   413
+            -   File larger than ``max_file_size`` or the PHP / TYPO3 upload
+                limits
+        *   -   ``invalid_image_dimensions``
+            -   422
+            -   Image wider or higher than ``max_image_width`` /
+                ``max_image_height``, or its dimensions can not be read
         *   -   ``invalid_configuration``
             -   500
             -   Invalid extension configuration, for example an allowed file
@@ -123,6 +131,11 @@ ViewHelpers
 ``uppload:uploadAllowed``
     Returns whether the current visitor may upload images. The partial uses it
     to decide whether the upload widget or the login hint is shown.
+
+``uppload:uploadLimits``
+    Returns the limits of the extension settings for the upload dialog:
+    ``maxFileSize`` (bytes), ``maxWidth`` and ``maxHeight`` (pixels); ``0``
+    means no limit.
 
 ``uppload:uploadUrl``
     Returns the URL of the upload endpoint, including the subdirectory of the

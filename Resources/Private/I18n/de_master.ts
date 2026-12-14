@@ -25,6 +25,8 @@ export const de_master = {
     uppload_invalid_argument: "Die Upload-Anfrage ist ungültig",
     uppload_invalid_configuration: "Der Upload ist nicht korrekt konfiguriert",
     uppload_invalid_file_extension: "Dieser Dateityp ist nicht erlaubt",
+    uppload_invalid_file_size: "Die Datei ist zu groß",
+    uppload_invalid_image_dimensions: "Das Bild ist zu groß (Breite oder Höhe)",
     uppload_invalid_mime_type: "Der Dateiinhalt passt nicht zum Dateityp",
     uppload_invalid_upload_directory: "Das Upload-Verzeichnis ist nicht verfügbar",
   },

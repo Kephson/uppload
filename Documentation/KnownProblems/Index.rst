@@ -4,8 +4,6 @@
 Known problems
 ==============
 
-*   The file size and the image dimensions are only checked in the browser.
-    On the server, only the PHP and TYPO3 upload limits apply.
 *   Uploaded images that are never submitted with a form are not deleted.
 *   The upload dialog is only available in English and German.
 

@@ -14,6 +14,8 @@ const SERVER_ERROR_KEYS = [
   'invalid_argument',
   'invalid_configuration',
   'invalid_file_extension',
+  'invalid_file_size',
+  'invalid_image_dimensions',
   'invalid_mime_type',
   'invalid_upload_directory',
 ];

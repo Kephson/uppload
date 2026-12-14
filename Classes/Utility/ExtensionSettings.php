@@ -56,6 +56,36 @@ class ExtensionSettings
     }
 
     /**
+     * Maximum file size in bytes (setting "max_file_size" in KB). 0 = no own limit.
+     */
+    public static function getMaxFileSize(?array $settings = null): int
+    {
+        $settings ??= self::getAll();
+
+        return max(0, (int)($settings['max_file_size'] ?? 10240)) * 1024;
+    }
+
+    /**
+     * Maximum image width in pixels. 0 = no limit.
+     */
+    public static function getMaxImageWidth(?array $settings = null): int
+    {
+        $settings ??= self::getAll();
+
+        return max(0, (int)($settings['max_image_width'] ?? 2000));
+    }
+
+    /**
+     * Maximum image height in pixels. 0 = no limit.
+     */
+    public static function getMaxImageHeight(?array $settings = null): int
+    {
+        $settings ??= self::getAll();
+
+        return max(0, (int)($settings['max_image_height'] ?? 2000));
+    }
+
+    /**
      * Whether the current visitor may upload files (login not required or frontend user logged in).
      * @throws AspectNotFoundException
      */

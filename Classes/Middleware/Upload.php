@@ -79,6 +79,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         'obscure_dir' => false,
         'check_mime' => true,
         'extensions' => 'jpg,png,jpeg',
+        'max_file_size' => 10485760,
+        'max_image_width' => 2000,
+        'max_image_height' => 2000,
     ];
 
     /**
@@ -158,6 +161,8 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             $exception instanceof AuthenticationException => 403,
             $exception instanceof InvalidArgument\InvalidFileExtensionException,
             $exception instanceof InvalidArgument\InvalidMimeTypeException => 415,
+            $exception instanceof InvalidArgument\InvalidFileSizeException => 413,
+            $exception instanceof InvalidArgument\InvalidImageDimensionsException => 422,
             $exception instanceof InvalidArgument\InvalidConfigurationException,
             $exception instanceof InvalidArgument\InvalidUploadDirectoryException => 500,
             $exception instanceof InvalidArgumentException => 400,
@@ -253,6 +258,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         if ($this->uploadedFile === null) {
             throw new InvalidArgumentException('No file uploaded.', 3861047215);
         }
+        if (in_array($this->uploadedFile->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new InvalidArgument\InvalidFileSizeException('File exceeds the maximum upload size of PHP.', 3861047221);
+        }
         if ($this->uploadedFile->getError() !== UPLOAD_ERR_OK) {
             throw new InvalidArgumentException('File upload failed (error ' . $this->uploadedFile->getError() . ').', 3861047216);
         }
@@ -301,6 +309,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             'obscure_dir' => (bool)$extSettings['obscure_dir'],
             'check_mime' => (bool)$extSettings['check_mime'],
             'extensions' => $extSettings['file_extensions'] ?: 'jpg,png,jpeg',
+            'max_file_size' => ExtensionSettings::getMaxFileSize($extSettings),
+            'max_image_width' => ExtensionSettings::getMaxImageWidth($extSettings),
+            'max_image_height' => ExtensionSettings::getMaxImageHeight($extSettings),
         ];
     }
 
@@ -401,18 +412,17 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Validate the content of the uploaded file before it is moved into the public upload folder.
+     * Validate the uploaded file (size, MIME type, image dimensions) before it is moved into the public upload folder.
      *
      * @throws InvalidMimeTypeException
+     * @throws InvalidArgument\InvalidFileSizeException
+     * @throws InvalidArgument\InvalidImageDimensionsException
+     * @throws InvalidArgument\InvalidConfigurationException
      */
     protected function validateUploadedFile(): void
     {
-        if (!$this->config['check_mime']) {
-            return;
-        }
-
         // An allowed extension without MIME type mapping is a configuration error (fail closed, logged as server error)
-        if (!FileValidation::hasMimeTypeMapping($this->getFileName())) {
+        if ($this->config['check_mime'] && !FileValidation::hasMimeTypeMapping($this->getFileName())) {
             throw new InvalidArgument\InvalidConfigurationException(
                 'No MIME type known for the file extension of "' . $this->getFileName()
                 . '". Remove the extension from "file_extensions" or add it to MimeTypes::$mimeTypes.',
@@ -422,14 +432,61 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
 
         [$temporaryPath, $isCopy] = $this->getTemporaryFilePath();
         try {
+            $maxFileSize = (int)$this->config['max_file_size'];
+            if ($maxFileSize > 0 && (int)filesize($temporaryPath) > $maxFileSize) {
+                throw new InvalidArgument\InvalidFileSizeException(
+                    'File exceeds the maximum file size of ' . $maxFileSize . ' bytes.',
+                    3861047222
+                );
+            }
+
             // The temporary file has no file extension, so the extension is taken from the client file name
-            if (!FileValidation::checkMimeType($temporaryPath, $this->getFileName())) {
+            if ($this->config['check_mime'] && !FileValidation::checkMimeType($temporaryPath, $this->getFileName())) {
                 throw new InvalidMimeTypeException('File mime type is not allowed.', 2244399627);
             }
+
+            $this->validateImageDimensions($temporaryPath);
         } finally {
             if ($isCopy) {
                 @unlink($temporaryPath);
             }
+        }
+    }
+
+    /**
+     * Reject raster images larger than the configured maximum width / height (0 = no limit).
+     *
+     * Only applies to files detected as raster image (not SVG); their dimensions must be readable.
+     */
+    protected function validateImageDimensions(string $temporaryPath): void
+    {
+        $maxWidth = (int)$this->config['max_image_width'];
+        $maxHeight = (int)$this->config['max_image_height'];
+        if ($maxWidth === 0 && $maxHeight === 0) {
+            return;
+        }
+
+        $mimeType = strtolower(trim(explode(';', FileValidation::getMimeType($temporaryPath))[0]));
+        if (!str_starts_with($mimeType, 'image/') || $mimeType === 'image/svg+xml') {
+            return;
+        }
+
+        $size = @getimagesize($temporaryPath);
+        if ($size === false) {
+            throw new InvalidArgument\InvalidImageDimensionsException('Image dimensions could not be determined.', 3861047223);
+        }
+        [$width, $height] = $size;
+        if (($maxWidth > 0 && $width > $maxWidth) || ($maxHeight > 0 && $height > $maxHeight)) {
+            throw new InvalidArgument\InvalidImageDimensionsException(
+                sprintf(
+                    'Image is %d x %d pixels, the maximum is %s x %s pixels.',
+                    $width,
+                    $height,
+                    $maxWidth > 0 ? (string)$maxWidth : 'any',
+                    $maxHeight > 0 ? (string)$maxHeight : 'any'
+                ),
+                3861047224
+            );
         }
     }
 
@@ -486,7 +543,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         try {
             $this->uploadedFile->moveTo($filePath);
         } catch (UploadSizeException $exception) {
-            throw new InvalidArgumentException('File exceeds the maximum upload size.', 3861047217, $exception);
+            throw new InvalidArgument\InvalidFileSizeException('File exceeds the maximum upload size of TYPO3.', 3861047217, $exception);
         } catch (\RuntimeException|\InvalidArgumentException $exception) {
             throw new InvalidArgument\InvalidUploadDirectoryException('Failed to move uploaded file.', 3861047218, $exception);
         }

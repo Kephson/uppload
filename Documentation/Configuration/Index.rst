@@ -97,6 +97,37 @@ apply to all sites of the installation.
     :file:`fileadmin/form_uploads/Nhok4I8Be3FVZj4lpcKa/image.png`. This makes
     the URLs of uploaded images hard to guess.
 
+..  confval:: max_file_size
+    :name: uppload-max-file-size
+    :type: integer
+    :default: 10240
+
+    Maximum file size in kilobytes. The upload dialog rejects larger files
+    before the upload, the server rejects them as well (HTTP 413). ``0``
+    disables the own limit.
+
+    The PHP settings ``upload_max_filesize`` and ``post_max_size`` and
+    :php:`$GLOBALS['TYPO3_CONF_VARS']['BE']['maxFileSize']` always apply in
+    addition.
+
+..  confval:: max_image_width
+    :name: uppload-max-image-width
+    :type: integer
+    :default: 2000
+
+    Maximum image width in pixels. The upload dialog scales wider images down
+    before the upload; the server rejects wider images (HTTP 422). ``0`` means
+    no limit.
+
+..  confval:: max_image_height
+    :name: uppload-max-image-height
+    :type: integer
+    :default: 2000
+
+    Maximum image height in pixels, see
+    :confval:`max_image_width <uppload-max-image-width>`. ``0`` means no
+    limit.
+
 ..  _configuration-typoscript:
 
 TypoScript
@@ -120,12 +151,10 @@ To change the markup of the field, copy the partial
 to your site package and add its partial path with a higher key, for example
 ``200``.
 
-The partial contains the limits of the upload dialog: the maximum image size
-of 2000 × 2000 pixels (``data-maxwidth``, ``data-maxheight``) and the maximum
-file size of 10 MB (``data-max-file-size``). These limits are only checked in
-the browser. On the server, the upload size is limited by the PHP settings
-``upload_max_filesize`` and ``post_max_size`` and by
-:php:`$GLOBALS['TYPO3_CONF_VARS']['BE']['maxFileSize']`.
+The partial passes the limits of the extension settings to the upload dialog
+(``data-max-file-size``, ``data-maxwidth``, ``data-maxheight``, read with the
+ViewHelper ``uppload:uploadLimits``). Keep these attributes if you override
+the partial; the server checks the limits in any case.
 
 ..  _configuration-tsconfig:
 

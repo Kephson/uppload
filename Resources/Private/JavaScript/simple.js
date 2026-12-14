@@ -16,9 +16,10 @@ Array.prototype.forEach.call(upploadElements, function (el) {
   let pic = el.dataset.pic;
   let btn = el.dataset.btn;
   let input = el.dataset.input;
-  let maxwidth = el.dataset.maxwidth;
-  let maxheight = el.dataset.maxheight;
-  let maxFileSize = el.dataset.maxFileSize;
+  // Limits from the extension settings; 0 or missing = no limit
+  let maxwidth = parseInt(el.dataset.maxwidth, 10) || undefined;
+  let maxheight = parseInt(el.dataset.maxheight, 10) || undefined;
+  let maxFileSize = parseInt(el.dataset.maxFileSize, 10) || undefined;
   // Rendered by the partial with the site path of the TYPO3 installation (e.g. "/cms/?uppload=1")
   let endpoint = el.dataset.endpoint || "/?uppload=1";
 
