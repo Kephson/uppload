@@ -20,6 +20,7 @@ use Psr\Log\LoggerAwareTrait;
 use Throwable;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
+use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use EHAERER\Uppload\Exception\AuthenticationException;
@@ -48,7 +49,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     public const SESSION_KEY_PREFIX = 'uppload_';
 
     /**
-     * Session key (with prefix: "uppload_files") of the list of uploaded file paths
+     * Session key (with prefix: "uppload_files") of the list of uploaded file URLs (same value as returned to the client)
      */
     public const SESSION_KEY_FILES = 'files';
 
@@ -76,9 +77,30 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         'extensions' => 'jpg,png,jpeg',
     ];
 
+    /**
+     * Absolute filesystem path of the upload directory (without trailing slash)
+     */
     private string $uploadPath = '';
 
-    private string $filepath = '';
+    /**
+     * Subdirectory of this upload, relative to the configured upload folder ("" for none)
+     */
+    private string $subDirectory = '';
+
+    /**
+     * Public URL of the upload directory (without trailing slash)
+     */
+    private string $uploadUrl = '';
+
+    /**
+     * Public URL of the uploaded file
+     */
+    private string $fileUrl = '';
+
+    /**
+     * Site path of the current request (e.g. "/" or "/subdirectory/")
+     */
+    private string $sitePath = '/';
 
     /**
      * @inheritDoc
@@ -99,13 +121,14 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         try {
             $this->config = $this->getUploadConfig();
             $this->feUserObj = $request->getAttribute('frontend.user');
+            $this->sitePath = $request->getAttribute('normalizedParams')?->getSitePath() ?? '/';
 
             $this->handleUpload();
 
             // Return JSON-RPC response if upload process is successfully finished
             return $this->getResponse([
                 'status' => 'ok',
-                'url' => '/' . $this->filepath
+                'url' => $this->fileUrl,
             ]);
         } catch (Throwable $exception) {
             if (!$this->isClientError($exception)) {
@@ -221,12 +244,10 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         // Check file extension
         FileValidation::checkFileExtension($this->getFileName(), $this->config['extensions']);
 
-        // Get upload path
-        $this->uploadPath = $this->getUploadDir(
-            $this->config['upload_path'],
-            $this->getUserDirectory(),
-            $this->config['obscure_dir']
-        );
+        // Get upload directory (absolute path and public URL)
+        $this->subDirectory = $this->getUploadSubDirectory($this->getUserDirectory(), $this->config['obscure_dir']);
+        $this->uploadPath = rtrim($this->config['upload_dir'] . '/' . $this->subDirectory, '/');
+        $this->uploadUrl = rtrim($this->config['upload_url'] . '/' . $this->subDirectory, '/');
         Filesystem::createFolder($this->uploadPath);
 
         $this->uploadFile();
@@ -285,7 +306,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             throw new InvalidArgument\InvalidConfigurationException('Missing allowed file extension configuration.', 4166663264);
         }
 
-        if (!Filesystem::isPathValid($this->config['upload_path'])) {
+        if (!Filesystem::isPathValid($this->config['upload_dir'])) {
             throw new InvalidArgument\InvalidUploadDirectoryException('Upload directory not valid.', 9682925034);
         }
     }
@@ -308,23 +329,54 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Process the configuration.
+     * Process the configuration: resolve the FAL folder (combined identifier) to an absolute path and a public URL.
      *
-     * @return void
      * @throws ResourceDoesNotExistException
      */
     protected function processConfig(): void
     {
-        // Make sure FAL references work
-        $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
-        $this->config['upload_path'] = $resourceFactory
-            ->retrieveFileOrFolderObject($this->config['upload_path'])
-            ->getPublicUrl();
+        $folder = $this->getUploadFolder();
+        $publicUrl = $folder->getPublicUrl();
+        if ($publicUrl === null || $publicUrl === '') {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Upload folder is not publicly accessible.', 4810257391);
+        }
+
+        $this->config['upload_dir'] = Filesystem::getAbsoluteFolderPath($folder);
+        $this->config['upload_url'] = rtrim($this->getWebAbsoluteUrl($publicUrl), '/');
 
         // Make sure no user based path is added when there is no user available
         if (!$this->config['feuser_required']) {
             $this->config['feuser_field'] = '';
         }
+    }
+
+    /**
+     * Get the configured upload folder (FAL combined identifier, e.g. "1:form_uploads").
+     *
+     * @throws ResourceDoesNotExistException
+     */
+    protected function getUploadFolder(): Folder
+    {
+        $folder = GeneralUtility::makeInstance(ResourceFactory::class)
+            ->retrieveFileOrFolderObject($this->config['upload_path']);
+        if (!$folder instanceof Folder) {
+            throw new InvalidArgument\InvalidUploadDirectoryException('Upload path is not a folder.', 4810257390);
+        }
+
+        return $folder;
+    }
+
+    /**
+     * Make a public URL usable from any page: site-relative URLs (e.g. "fileadmin/...") get the site path as prefix,
+     * absolute paths and URLs (e.g. "/fileadmin/...", "https://cdn...", "//cdn...") are kept.
+     */
+    protected function getWebAbsoluteUrl(string $publicUrl): string
+    {
+        if (str_starts_with($publicUrl, '/') || preg_match('#^[a-z][a-z0-9+.-]*://#i', $publicUrl)) {
+            return $publicUrl;
+        }
+
+        return rtrim($this->sitePath, '/') . '/' . $publicUrl;
     }
 
     /**
@@ -346,41 +398,32 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Checks and creates the upload directory.
+     * Get the subdirectory (relative to the configured upload folder) for this upload.
      *
-     * @param string $path
-     * @param string $subDirectory
-     * @param bool $obscure
-     *
-     * @return string
      * @throws Exception
      */
-    protected function getUploadDir(string $path, string $subDirectory = '', bool $obscure = false): string
+    protected function getUploadSubDirectory(string $userDirectory = '', bool $obscure = false): string
     {
         if ($this->chunkedUpload) {
-            $chunkedPath = $this->getSessionData('chunk_path');
-            if ($chunkedPath && file_exists($chunkedPath . DIRECTORY_SEPARATOR . $this->getFileName() . '.part')) {
-                return $chunkedPath;
-            } else {
-                // Reset session
-                $this->saveDataInSession(null, 'chunk_path');
+            $chunkedSubDirectory = $this->getSessionData('chunk_path');
+            if (is_string($chunkedSubDirectory)
+                && file_exists(rtrim($this->config['upload_dir'] . '/' . $chunkedSubDirectory, '/') . '/' . $this->getFileName() . '.part')
+            ) {
+                return $chunkedSubDirectory;
             }
+            // Reset session
+            $this->saveDataInSession(null, 'chunk_path');
         }
 
-        // Make sure we have no trailing slash
-        $path = GeneralUtility::dirname($path);
-
-        // Subdirectory
-        if ($subDirectory !== '') {
-            $path = $path . DIRECTORY_SEPARATOR . $subDirectory;
+        $parts = [];
+        if ($userDirectory !== '') {
+            $parts[] = $userDirectory;
         }
-
-        // Obscure directory
         if ($obscure) {
-            $path = $path . DIRECTORY_SEPARATOR . Filesystem::getRandomDirName(20);
+            $parts[] = Filesystem::getRandomDirName(20);
         }
 
-        return $path;
+        return implode('/', $parts);
     }
 
     /**
@@ -400,11 +443,12 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
 
         // Clean the fileName for security reasons
         $filename = $this->getFileName();
-        $filePath = $this->uploadPath . DIRECTORY_SEPARATOR . $filename;
-
-        if (is_file($filePath)) {
-            $filePath = $this->uploadPath . DIRECTORY_SEPARATOR . uniqid() . '_' . $filename;
+        if (is_file($this->uploadPath . '/' . $filename)) {
+            $filename = uniqid() . '_' . $filename;
         }
+        // File name only contains [\w._], so it needs no URL encoding
+        $filePath = $this->uploadPath . '/' . $filename;
+        $fileUrl = $this->uploadUrl . '/' . $filename;
 
         // Open temp file
         if (!$out = @fopen(sprintf('%s.part', $filePath), $chunks !== 0 ? 'ab' : 'wb')) {
@@ -435,22 +479,22 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         if (!$chunks || $chunk == $chunks - 1) {
             // Strip the temp .part suffix off
             rename($filePath . '.part', $filePath);
-            $this->processFile($filePath);
+            $this->processFile($filePath, $fileUrl);
         }
 
-        // save chunked upload dir
+        // save chunked upload subdirectory
         if ($this->chunkedUpload) {
-            $this->saveDataInSession($this->uploadPath, 'chunk_path');
+            $this->saveDataInSession($this->subDirectory, 'chunk_path');
         }
     }
 
     /**
      * Process uploaded file.
      *
-     * @param string $filePath
-     *
+     * @param string $filePath Absolute path of the uploaded file
+     * @param string $fileUrl Public URL of the uploaded file
      */
-    protected function processFile(string $filePath): void
+    protected function processFile(string $filePath, string $fileUrl): void
     {
         // we already checked if the file extension is allowed,
         // so we need to check if the mime type is adequate.
@@ -463,9 +507,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         GeneralUtility::fixPermissions($filePath);
 
         if ($this->config['save_session']) {
-            $this->updateDataInSession($filePath, self::SESSION_KEY_FILES);
+            $this->updateDataInSession($fileUrl, self::SESSION_KEY_FILES);
         }
-        $this->filepath = $filePath;
+        $this->fileUrl = $fileUrl;
     }
 
     /**

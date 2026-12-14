@@ -12,7 +12,9 @@ namespace EHAERER\Uppload\Utility;
 use EHAERER\Uppload\Exception\InvalidArgument\InvalidUploadDirectoryException;
 use Exception;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\PathUtility;
 
 /**
  * Filesystem.
@@ -20,41 +22,50 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class Filesystem
 {
     /**
-     * Check if path is allowed and valid.
-     *
-     * @param $path
-     * @return bool
+     * Check if an absolute path is allowed (inside the public path, var path or lockRootPath).
      */
-    public static function isPathValid($path): bool
+    public static function isPathValid(string $absolutePath): bool
     {
-        return (strlen($path) > 0 && GeneralUtility::isAllowedAbsPath(self::getPublicPath() . $path));
+        return $absolutePath !== '' && GeneralUtility::isAllowedAbsPath($absolutePath);
+    }
+
+    /**
+     * Get the absolute filesystem path (without trailing slash) of a folder in a local FAL storage.
+     */
+    public static function getAbsoluteFolderPath(Folder $folder): string
+    {
+        $storage = $folder->getStorage();
+        if ($storage->getDriverType() !== 'Local') {
+            throw new InvalidUploadDirectoryException('Upload folder must be in a local storage.', 4810257392);
+        }
+
+        // Same calculation as LocalDriver::calculateBasePath()
+        $configuration = $storage->getConfiguration();
+        $basePath = (string)($configuration['basePath'] ?? '');
+        if (($configuration['pathType'] ?? 'relative') === 'relative') {
+            $basePath = Environment::getPublicPath() . '/' . $basePath;
+        }
+
+        return rtrim(PathUtility::getCanonicalPath(rtrim($basePath, '/') . '/' . ltrim($folder->getIdentifier(), '/')), '/');
     }
 
     /**
      * Create upload folder.
      *
-     * @param string $uploadPath
+     * @param string $absolutePath Absolute path of the folder
      */
-    public static function createFolder($uploadPath): void
+    public static function createFolder(string $absolutePath): void
     {
-        if (file_exists($uploadPath)) {
+        if (is_dir($absolutePath)) {
             return;
         }
 
         // Create target dir
         try {
-            GeneralUtility::mkdir_deep(self::getPublicPath() . $uploadPath);
+            GeneralUtility::mkdir_deep($absolutePath);
         } catch (Exception $exception) {
             throw new InvalidUploadDirectoryException('Failed to create upload directory.', $exception->getCode(), $exception);
         }
-    }
-
-    /**
-     * @return string
-     */
-    public static function getPublicPath(): string
-    {
-        return Environment::getPublicPath() . '/';
     }
 
     /**
