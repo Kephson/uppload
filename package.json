@@ -1,43 +1,35 @@
 {
-	"name": "eh-uppload-test",
-	"version": "1.0.0",
-	"description": "Uppload test project",
+	"name": "uppload-typo3",
+	"version": "2.0.0",
+	"description": "JavaScript and CSS build of the TYPO3 extension \"uppload\" (uppload.js image upload for Powermail)",
 	"keywords": [
+		"typo3",
+		"powermail",
 		"uppload",
-		"typescript",
-		"css",
-		"scss",
-		"el nino",
-		"file upload",
 		"image upload",
-		"crop",
-		"uploader",
-		"upload",
-		"javascript"
+		"crop"
 	],
-	"main": "index.js",
-	"private": true,
-	"homepage": "https://ephra.im",
+	"homepage": "https://github.com/Kephson/uppload",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/Kephson/uppload.git"
+	},
+	"license": "GPL-2.0-or-later",
 	"author": "Ephraim Härer",
-	"license": "MIT",
+	"private": true,
 	"scripts": {
 		"build": "webpack --mode production",
-		"dev": "webpack --mode development",
-		"test": "echo \"Error: no test specified\" && exit 1"
+		"dev": "webpack --mode development"
 	},
 	"browserslist": [
 		"last 1 Chrome versions"
 	],
 	"dependencies": {
-		"lodash": "^4.18.1",
-		"ts-node": "^10.9.1",
 		"uppload": "^2.7.2"
 	},
 	"devDependencies": {
 		"css-loader": "^7.1.4",
 		"mini-css-extract-plugin": "^2.10.2",
-		"postcss-loader": "^8.2.1",
-		"style-loader": "^4.0.0",
 		"webpack": "^5.106.0",
 		"webpack-cli": "^7.0.2"
 	}
