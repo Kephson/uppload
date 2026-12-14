@@ -86,6 +86,17 @@ class ExtensionSettings
     }
 
     /**
+     * Maximum number of upload requests per hour and frontend user (visitors who are not logged in: per IP address).
+     * 0 = no limit.
+     */
+    public static function getRateLimit(?array $settings = null): int
+    {
+        $settings ??= self::getAll();
+
+        return max(0, (int)($settings['rate_limit'] ?? 60));
+    }
+
+    /**
      * Whether the current visitor may upload files (login not required or frontend user logged in).
      * @throws AspectNotFoundException
      */

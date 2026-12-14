@@ -59,6 +59,7 @@ Admin Tools > Settings > Extension Configuration > uppload
 | `max_file_size` | `10240` | Maximum file size in KB, checked in the upload dialog and on the server. `0` = no own limit (PHP and TYPO3 limits still apply). |
 | `max_image_width` | `2000` | Maximum image width in pixels. The upload dialog scales wider images down, the server rejects them. `0` = no limit. |
 | `max_image_height` | `2000` | Maximum image height in pixels, like `max_image_width`. `0` = no limit. |
+| `rate_limit` | `60` | Maximum upload requests per hour and frontend user (not logged in: per IP address); further requests get HTTP 429. `0` = no limit. |
 
 ### 4.2 Changelog
 

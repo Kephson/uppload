@@ -17,15 +17,30 @@ Frontend login
 
 By default only logged-in frontend users can upload images
 (:confval:`frontend_user_required <uppload-frontend-user-required>`). This is
-intentional: without login, anyone can store files in the public upload folder
-by sending requests to :http:`POST /?uppload=1`, even without using the form.
+intentional: without login, every visitor of the form can store files in the
+public upload folder.
 
 Only disable the setting if anonymous uploads are really needed. Then
 
 *   enable :confval:`obscure_dir <uppload-obscure-dir>`, so that the URLs of
     uploaded images are hard to guess,
-*   monitor the size of the upload folder,
-*   consider a rate limit for :http:`POST /?uppload=1` on the web server.
+*   keep the :confval:`rate_limit <uppload-rate-limit>` low,
+*   monitor the size of the upload folder.
+
+Upload token and rate limit
+---------------------------
+
+Uploads are only accepted with a signed token that is rendered into the form.
+The token is bound to the frontend user (or to "not logged in") and is valid
+for 24 hours. This blocks uploads from other websites in the name of a
+logged-in user (cross-site request forgery) and scripts that post files to the
+endpoint without loading the form. Visitors who keep a form open for longer
+than 24 hours must reload the page.
+
+The number of upload requests per hour is limited by
+:confval:`rate_limit <uppload-rate-limit>`: per frontend user, or per IP
+address for visitors who are not logged in. Further requests are rejected
+until the limit allows new uploads again.
 
 Public upload folder
 --------------------

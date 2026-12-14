@@ -17,7 +17,9 @@ const SERVER_ERROR_KEYS = [
   'invalid_file_size',
   'invalid_image_dimensions',
   'invalid_mime_type',
+  'invalid_request_token',
   'invalid_upload_directory',
+  'rate_limit_exceeded',
 ];
 
 /**
@@ -71,13 +73,16 @@ export const getUploadFileName = (file) => {
  * responses (with an `Error` whose message is an i18n key), so uppload shows
  * the error and does not bind `undefined` to the image and hidden field.
  */
-export const typo3Uploader = ({endpoint, fileKeyName = 'file'}) => (file, updateProgress) => new Promise((resolve, reject) => {
+export const typo3Uploader = ({endpoint, fileKeyName = 'file', token = ''}) => (file, updateProgress) => new Promise((resolve, reject) => {
   const formData = new FormData();
   formData.append(fileKeyName, file, getUploadFileName(file));
 
   const xhr = new XMLHttpRequest();
   xhr.open('POST', endpoint, true);
   xhr.setRequestHeader('Accept', 'application/json');
+  if (token) {
+    xhr.setRequestHeader('X-Uppload-Token', token);
+  }
 
   xhr.upload.addEventListener('progress', (event) => {
     if (event.lengthComputable && typeof updateProgress === 'function') {

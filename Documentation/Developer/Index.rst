@@ -18,7 +18,9 @@ on.
 
 Request
     :http:`POST /?uppload=1` as ``multipart/form-data`` with the image in the
-    field ``file``. Other methods are answered with HTTP 405. If TYPO3 is
+    field ``file`` and the upload token in the header ``X-Uppload-Token``
+    (see :ref:`developer-viewhelper`). Other methods are answered with HTTP
+    405. If TYPO3 is
     installed in a subdirectory, the URL starts with it, for example
     ``/cms/?uppload=1``. The path of the URL is not evaluated otherwise.
 
@@ -53,6 +55,15 @@ Error response
         *   -   ``messageKey``
             -   HTTP status
             -   Reason
+        *   -   ``invalid_request_token``
+            -   403
+            -   Upload token missing, invalid, expired or issued for another
+                frontend user
+        *   -   ``rate_limit_exceeded``
+            -   429
+            -   More uploads than ``rate_limit`` allows; the header
+                ``Retry-After`` contains the seconds until the next upload is
+                allowed
         *   -   ``authentication``
             -   403
             -   No frontend user logged in, but login is required
@@ -137,6 +148,11 @@ ViewHelpers
     ``maxFileSize`` (bytes), ``maxWidth`` and ``maxHeight`` (pixels); ``0``
     means no limit.
 
+``uppload:uploadToken``
+    Returns a signed upload token for the current frontend user (valid for 24
+    hours). The partial passes it to the JavaScript in the attribute
+    ``data-token``; the JavaScript sends it in the header ``X-Uppload-Token``.
+
 ``uppload:uploadUrl``
     Returns the URL of the upload endpoint, including the subdirectory of the
     TYPO3 installation, for example ``/?uppload=1`` or ``/cms/?uppload=1``. The
@@ -155,9 +171,10 @@ ViewHelpers
         <f:else>Login hint</f:else>
     </f:if>
 
-If you override the partial, keep the attribute ``data-endpoint``. Without it,
-the JavaScript falls back to ``/?uppload=1``, which only works if TYPO3 is
-installed in the document root.
+If you override the partial, keep the attributes ``data-endpoint`` and
+``data-token``. Without ``data-token`` every upload is rejected. Without
+``data-endpoint`` the JavaScript falls back to ``/?uppload=1``, which only
+works if TYPO3 is installed in the document root.
 
 ..  _developer-javascript:
 

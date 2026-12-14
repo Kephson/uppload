@@ -22,11 +22,14 @@ Array.prototype.forEach.call(upploadElements, function (el) {
   let maxFileSize = parseInt(el.dataset.maxFileSize, 10) || undefined;
   // Rendered by the partial with the site path of the TYPO3 installation (e.g. "/cms/?uppload=1")
   let endpoint = el.dataset.endpoint || "/?uppload=1";
+  // Signed upload token rendered by the partial, sent in the header "X-Uppload-Token"
+  let token = el.dataset.token || "";
 
   let uploader = new Uppload({
     lang: en_master,
     uploader: typo3Uploader({
       endpoint: endpoint,
+      token: token,
       fileKeyName: "file"
     }),
     bind: [

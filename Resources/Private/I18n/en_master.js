@@ -15,6 +15,8 @@ export const en_master = {
     uppload_invalid_file_size: "The file is too large",
     uppload_invalid_image_dimensions: "The image is too large (width or height)",
     uppload_invalid_mime_type: "The file content does not match its file type",
+    uppload_invalid_request_token: "The page has expired. Please reload the page and try again",
     uppload_invalid_upload_directory: "The upload directory is not available",
+    uppload_rate_limit_exceeded: "Too many uploads. Please try again later",
   },
 };

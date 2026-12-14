@@ -132,6 +132,18 @@ apply to all sites of the installation.
     :confval:`max_image_width <uppload-max-image-width>`. ``0`` means no
     limit.
 
+..  confval:: rate_limit
+    :name: uppload-rate-limit
+    :type: integer
+    :default: 60
+
+    Maximum number of upload requests per hour and frontend user; for visitors
+    who are not logged in per IP address. Further requests are rejected (HTTP
+    429) until the limit allows new uploads again. Every upload with a valid
+    upload token counts, also failed ones. ``0`` means no limit.
+
+    The limits are stored in the cache ``uppload_ratelimiter``.
+
 ..  _configuration-typoscript:
 
 TypoScript

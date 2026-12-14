@@ -16,3 +16,5 @@ max_file_size = 10240
 max_image_width = 2000
 # cat=uppload; type=int+; label=Maximum image height (px): The upload dialog scales larger images down; the server rejects higher images. 0 = no limit.
 max_image_height = 2000
+# cat=uppload; type=int+; label=Rate limit: Maximum number of upload requests per hour and frontend user (visitors who are not logged in: per IP address). Further requests are rejected with HTTP 429. 0 = no limit.
+rate_limit = 60

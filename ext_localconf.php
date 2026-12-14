@@ -7,7 +7,17 @@
  * LICENSE.txt file that was distributed with this source code.
  */
 
+use TYPO3\CMS\Core\Cache\Backend\FileBackend;
+use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
+
 defined('TYPO3') or die();
+
+// Cache for the upload rate limiter (EHAERER\Uppload\RateLimiter\CacheStorage)
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['uppload_ratelimiter'] ??= [
+    'frontend' => VariableFrontend::class,
+    'backend' => FileBackend::class,
+    'groups' => ['system'],
+];
 
 // Powermail translates validation errors with its own language file ("validationerror_<label>")
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']['EXT:powermail/Resources/Private/Language/locallang.xlf'][]

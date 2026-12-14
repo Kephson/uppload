@@ -28,7 +28,9 @@ export const de_master = {
     uppload_invalid_file_size: "Die Datei ist zu groß",
     uppload_invalid_image_dimensions: "Das Bild ist zu groß (Breite oder Höhe)",
     uppload_invalid_mime_type: "Der Dateiinhalt passt nicht zum Dateityp",
+    uppload_invalid_request_token: "Die Seite ist abgelaufen. Bitte laden Sie die Seite neu und versuchen Sie es erneut",
     uppload_invalid_upload_directory: "Das Upload-Verzeichnis ist nicht verfügbar",
+    uppload_rate_limit_exceeded: "Zu viele Uploads. Bitte versuchen Sie es später erneut",
   },
   help: {
     loading: "Ladehilfe...",

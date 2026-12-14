@@ -10,7 +10,7 @@
 
         <div class="powermail_uppload powermail_fieldwrap powermail_fieldwrap_type_input powermail_fieldwrap_{field.marker} {field.css} {settings.styles.framework.fieldAndLabelWrappingClasses}"
              data-pic="#uppload-pic-{field.uid}" data-btn="#uppload-btn-{field.uid}" data-input="#powermail_field_{field.uid}"
-             data-endpoint="{uppload:uploadUrl()}" data-maxwidth="{limits.maxWidth}" data-maxheight="{limits.maxHeight}" data-max-file-size="{limits.maxFileSize}">
+             data-endpoint="{uppload:uploadUrl()}" data-token="{uppload:uploadToken()}" data-maxwidth="{limits.maxWidth}" data-maxheight="{limits.maxHeight}" data-max-file-size="{limits.maxFileSize}">
             <f:render partial="Form/FieldLabel" arguments="{_all}" />
 
             <div class="{settings.styles.framework.fieldWrappingClasses}">

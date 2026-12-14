@@ -18,8 +18,12 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Throwable;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Http\JsonResponse;
+use TYPO3\CMS\Core\Http\NormalizedParams;
+use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Exception\UploadSizeException;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -28,6 +32,8 @@ use TYPO3\CMS\Core\Utility\MathUtility;
 use EHAERER\Uppload\Exception\AuthenticationException;
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\Exception\InvalidArgument;
+use EHAERER\Uppload\RateLimiter\CacheStorage;
+use EHAERER\Uppload\Security\UploadToken;
 use EHAERER\Uppload\Utility\ExtensionSettings;
 use EHAERER\Uppload\Utility\Filesystem;
 use EHAERER\Uppload\Utility\FileValidation;
@@ -82,7 +88,18 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         'max_file_size' => 10485760,
         'max_image_width' => 2000,
         'max_image_height' => 2000,
+        'rate_limit' => 60,
     ];
+
+    /**
+     * Value of the request header "X-Uppload-Token"
+     */
+    private string $uploadToken = '';
+
+    /**
+     * Remote IP address of the client (rate limit key for visitors who are not logged in)
+     */
+    private string $remoteAddress = '';
 
     /**
      * Absolute filesystem path of the upload directory (without trailing slash)
@@ -133,7 +150,10 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         try {
             $this->config = $this->getUploadConfig();
             $this->feUserObj = $request->getAttribute('frontend.user');
-            $this->sitePath = $request->getAttribute('normalizedParams')?->getSitePath() ?? '/';
+            $normalizedParams = $request->getAttribute('normalizedParams');
+            $this->sitePath = $normalizedParams instanceof NormalizedParams ? $normalizedParams->getSitePath() : '/';
+            $this->remoteAddress = $normalizedParams instanceof NormalizedParams ? $normalizedParams->getRemoteAddress() : '';
+            $this->uploadToken = $request->getHeaderLine(UploadToken::HEADER);
             $uploadedFile = $request->getUploadedFiles()['file'] ?? null;
             $this->uploadedFile = $uploadedFile instanceof UploadedFileInterface ? $uploadedFile : null;
 
@@ -148,7 +168,12 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             if (!$this->isClientError($exception)) {
                 $this->logger?->error('Upload failed: ' . $exception->getMessage(), ['exception' => $exception]);
             }
-            return $this->getResponse($this->getErrorResponseContent($exception), $this->getStatusCode($exception));
+            $response = $this->getResponse($this->getErrorResponseContent($exception), $this->getStatusCode($exception));
+            if ($exception instanceof InvalidArgument\RateLimitExceededException && $exception->retryAfter > 0) {
+                $response = $response->withHeader('Retry-After', (string)$exception->retryAfter);
+            }
+
+            return $response;
         }
     }
 
@@ -158,7 +183,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     protected function getStatusCode(Throwable $exception): int
     {
         return match (true) {
-            $exception instanceof AuthenticationException => 403,
+            $exception instanceof AuthenticationException,
+            $exception instanceof InvalidArgument\InvalidRequestTokenException => 403,
+            $exception instanceof InvalidArgument\RateLimitExceededException => 429,
             $exception instanceof InvalidArgument\InvalidFileExtensionException,
             $exception instanceof InvalidArgument\InvalidMimeTypeException => 415,
             $exception instanceof InvalidArgument\InvalidFileSizeException => 413,
@@ -246,6 +273,13 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             throw new InvalidArgument\InvalidConfigurationException('Configuration record not found or invalid.', 7981491775);
         }
 
+        // Only requests from a rendered upload form (signed token, bound to the frontend user) are accepted
+        if (!UploadToken::isValid($this->uploadToken, $this->getFrontendUserId())) {
+            throw new InvalidArgument\InvalidRequestTokenException('Upload token is missing, invalid or expired.', 5523907141);
+        }
+
+        $this->consumeRateLimit();
+
         $this->processConfig();
         $this->checkUploadConfig();
 
@@ -280,6 +314,53 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         $this->uploadFile();
     }
 
+    /**
+     * Uid of the logged-in frontend user, 0 if nobody is logged in.
+     */
+    protected function getFrontendUserId(): int
+    {
+        return (int)($this->getFeUser()?->user['uid'] ?? 0);
+    }
+
+    /**
+     * Count the request against the rate limit of the frontend user (not logged in: the IP address).
+     *
+     * @throws InvalidArgument\RateLimitExceededException
+     */
+    protected function consumeRateLimit(): void
+    {
+        $limit = (int)$this->config['rate_limit'];
+        if ($limit <= 0) {
+            return;
+        }
+
+        $frontendUserId = $this->getFrontendUserId();
+        $key = $frontendUserId > 0 ? 'user-' . $frontendUserId : 'ip-' . $this->remoteAddress;
+        $factory = new RateLimiterFactory(
+            [
+                'id' => 'uppload-upload',
+                'policy' => 'sliding_window',
+                'limit' => $limit,
+                'interval' => '1 hour',
+            ],
+            $this->getRateLimiterStorage()
+        );
+
+        $rateLimit = $factory->create($key)->consume();
+        if (!$rateLimit->isAccepted()) {
+            $exception = new InvalidArgument\RateLimitExceededException('Too many uploads, please try again later.', 5523907142);
+            $exception->retryAfter = max(1, $rateLimit->getRetryAfter()->getTimestamp() - time());
+            throw $exception;
+        }
+    }
+
+    protected function getRateLimiterStorage(): CacheStorage
+    {
+        return new CacheStorage(
+            GeneralUtility::makeInstance(CacheManager::class)->getCache(CacheStorage::CACHE_IDENTIFIER)
+        );
+    }
+
     protected function getFeUser(): ?FrontendUserAuthentication
     {
         return $this->feUserObj;
@@ -312,6 +393,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             'max_file_size' => ExtensionSettings::getMaxFileSize($extSettings),
             'max_image_width' => ExtensionSettings::getMaxImageWidth($extSettings),
             'max_image_height' => ExtensionSettings::getMaxImageHeight($extSettings),
+            'rate_limit' => ExtensionSettings::getRateLimit($extSettings),
         ];
     }
 
@@ -334,7 +416,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      * Get the configured upload folder (FAL combined identifier, e.g. "1:form_uploads"); a missing folder is created.
      *
      * @throws InvalidArgument\InvalidConfigurationException if the upload path is not a combined identifier
-     * @throws InvalidArgument\InvalidUploadDirectoryException if the storage is missing, not public / local or the folder can not be created
+     * @throws InvalidArgument\InvalidUploadDirectoryException|InsufficientFolderAccessPermissionsException if the storage is missing, not public / local or the folder can not be created
      */
     protected function getUploadFolder(): Folder
     {
