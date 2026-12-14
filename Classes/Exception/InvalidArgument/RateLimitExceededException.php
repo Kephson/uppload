@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EHAERER\Uppload\Exception\InvalidArgument;
 
 /**
@@ -10,11 +12,15 @@ namespace EHAERER\Uppload\Exception\InvalidArgument;
  */
 
 use EHAERER\Uppload\Exception\InvalidArgumentException;
+use Throwable;
 
-class RateLimitExceededException extends InvalidArgumentException
+final class RateLimitExceededException extends InvalidArgumentException
 {
     /**
-     * Seconds until the next upload is allowed (for the "Retry-After" header)
+     * @param int $retryAfter Seconds until the next upload is allowed (for the "Retry-After" header)
      */
-    public int $retryAfter = 0;
+    public function __construct(string $message, int $code, public readonly int $retryAfter = 0, ?Throwable $previous = null)
+    {
+        parent::__construct($message, $code, $previous);
+    }
 }

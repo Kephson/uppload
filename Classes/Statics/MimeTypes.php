@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EHAERER\Uppload\Statics;
 
 /**
@@ -12,7 +14,7 @@ namespace EHAERER\Uppload\Statics;
 /**
  * MimeTypes
  */
-class MimeTypes
+final class MimeTypes
 {
     public static array $mimeTypes = [
         '3dmf' => ['x-world/x-3dmf'],

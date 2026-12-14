@@ -133,9 +133,11 @@ final class UploadService
 
         $rateLimit = $factory->create($key)->consume();
         if (!$rateLimit->isAccepted()) {
-            $exception = new InvalidArgument\RateLimitExceededException('Too many uploads, please try again later.', 5523907142);
-            $exception->retryAfter = max(1, $rateLimit->getRetryAfter()->getTimestamp() - time());
-            throw $exception;
+            throw new InvalidArgument\RateLimitExceededException(
+                'Too many uploads, please try again later.',
+                5523907142,
+                max(1, $rateLimit->getRetryAfter()->getTimestamp() - time())
+            );
         }
     }
 

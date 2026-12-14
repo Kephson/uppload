@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EHAERER\Uppload\ViewHelpers;
 
 /**
@@ -10,6 +12,7 @@ namespace EHAERER\Uppload\ViewHelpers;
  */
 
 use EHAERER\Uppload\Utility\ExtensionSettings;
+use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -27,6 +30,9 @@ final class UploadAllowedViewHelper extends AbstractViewHelper
     {
     }
 
+    /**
+     * @throws AspectNotFoundException
+     */
     public function render(): bool
     {
         return $this->extensionSettings->isUploadAllowedForCurrentUser();

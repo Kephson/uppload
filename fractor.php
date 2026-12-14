@@ -17,8 +17,14 @@ return FractorConfiguration::configure()
     ->withRules([
     ])
     ->withSkip([
-        // You might want to skip node_modules or any other folder or fractor rule here
-        //__DIR__ . '/node_modules',
+        // generated files (TYPO3 caches, build tools, rendered documentation)
+        __DIR__ . '/.Build',
+        __DIR__ . '/var',
+        __DIR__ . '/node_modules',
+        __DIR__ . '/Documentation-GENERATED-temp',
+        // IDE settings; guides.xml would only be reformatted
+        __DIR__ . '/.idea',
+        __DIR__ . '/Documentation',
     ])
     ->withOptions([
         XmlProcessorOption::INDENT_CHARACTER => Indent::STYLE_SPACE,

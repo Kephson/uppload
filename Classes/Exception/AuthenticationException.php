@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EHAERER\Uppload\Exception;
 
 /**
@@ -10,7 +12,7 @@ namespace EHAERER\Uppload\Exception;
  */
 
 
-class AuthenticationException extends \InvalidArgumentException
+final class AuthenticationException extends \InvalidArgumentException
 {
     protected $code = 100;
 }

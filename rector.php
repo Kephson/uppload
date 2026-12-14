@@ -39,6 +39,11 @@ return RectorConfig::configure()
     ->withSkip([
         // @see https://github.com/sabbelasichon/typo3-rector/issues/2536
         __DIR__ . '/**/Configuration/ExtensionBuilder/*',
+        // generated files (TYPO3 caches, build tools, rendered documentation)
+        __DIR__ . '/.Build',
+        __DIR__ . '/var',
+        __DIR__ . '/node_modules',
+        __DIR__ . '/Documentation-GENERATED-temp',
         NameImportingPostRector::class => [
             'ClassAliasMap.php',
         ]

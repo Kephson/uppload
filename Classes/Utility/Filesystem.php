@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EHAERER\Uppload\Utility;
 
 /**
@@ -19,7 +21,7 @@ use TYPO3\CMS\Core\Utility\PathUtility;
 /**
  * Filesystem.
  */
-class Filesystem
+final class Filesystem
 {
     /**
      * Check if an absolute path is allowed (inside the public path, var path or lockRootPath).
@@ -54,11 +56,9 @@ class Filesystem
     }
 
     /**
-     * Generate random string.
+     * Generate a random string of letters and digits (e.g. a folder name).
      *
-     * @param int $length
-     * @return string
-     * @throws Exception
+     * @throws Exception if no source of randomness is available
      */
     public static function getRandomDirName(int $length = 10): string
     {

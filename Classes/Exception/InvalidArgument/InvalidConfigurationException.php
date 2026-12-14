@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EHAERER\Uppload\Exception\InvalidArgument;
 
 /**
@@ -11,6 +13,6 @@ namespace EHAERER\Uppload\Exception\InvalidArgument;
 
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 
-class InvalidConfigurationException extends InvalidArgumentException
+final class InvalidConfigurationException extends InvalidArgumentException
 {
 }

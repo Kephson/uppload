@@ -1,7 +1,7 @@
 <?php /** @noinspection PhpUndefinedVariableInspection */
 
 /* * *************************************************************
- * Extension Manager/Repository config file for ext "redirect_403".
+ * Extension Manager/Repository config file for ext "uppload".
  *
  * Manual updates:
  * Only the data in the array - everything else is removed by next
