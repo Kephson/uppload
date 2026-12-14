@@ -89,14 +89,8 @@ Uppload uses [**semantic versioning**][4], which means, that
 
 ### 4.5 Contribution
 
-**Pull Requests** are gladly welcome! Nevertheless please don't forget to add an issue and connect it to your pull requests.
-This is very helpful to understand what kind of issue the **PR** is going to solve.
-
-Bugfixes: Please describe what kind of bug your fix solve and give us feedback how to reproduce the issue. We're going
-to accept only bugfixes if we can reproduce the issue.
-
-Features: Not every feature is relevant for the bulk of `uppload` users. In addition: We don't want to make `uppload`
-even more complicated in usability for an edge case feature. It helps to have a discussion about a new feature before you open a pull request.
+**Pull Requests** are gladly welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it describes how to report
+issues (and security problems), the development environment, the checks before a pull request and the code conventions.
 
 
 [1]: https://getcomposer.org/
