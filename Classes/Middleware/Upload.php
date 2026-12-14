@@ -73,7 +73,10 @@ class Upload implements MiddlewareInterface
             return $handler->handle($request);
         }
         if ($request->getMethod() !== 'POST') {
-            throw new InvalidArgumentException('No file submitted.', 7886729332);
+            // Answer with JSON like all other upload errors instead of throwing (TYPO3 error page)
+            $exception = new InvalidArgumentException('Only POST requests are allowed.', 7886729332);
+            return $this->getResponse($this->getErrorResponseContent($exception, false), 405)
+                ->withHeader('Allow', 'POST');
         }
         try {
             $this->config = $this->getUploadConfig();
@@ -96,9 +99,9 @@ class Upload implements MiddlewareInterface
     }
 
     /**
-     * Get JSON payload for error responses and add message to session.
+     * Get JSON payload for error responses and optionally add message to session.
      */
-    protected function getErrorResponseContent(Exception $exception): array
+    protected function getErrorResponseContent(Exception $exception, bool $storeInSession = true): array
     {
         $className = str_replace('Exception', '', get_class($exception));
         $classNameShort = substr($className, strrpos($className, '\\') + 1);
@@ -112,7 +115,7 @@ class Upload implements MiddlewareInterface
             ],
         ];
 
-        if ($this->config['save_session']) {
+        if ($storeInSession && $this->config['save_session'] && $this->getFeUser() !== null) {
             $this->updateDataInSession($data, $this->uid . '_messages');
         }
 
