@@ -3,6 +3,9 @@
 > This TYPO3 extension brings uppload.js.org to TYPO3 to do an extended file upload in the frontend or the backend of TYPO3.
 > At the moment it brings the functinality as a file upload field for Powermail.
 
+The full documentation (installation, configuration, editors, administration, developers) is in the folder
+[`Documentation/`](Documentation/Index.rst); after the first release it will be available on [docs.typo3.org][5].
+
 ## 1 Features
 
 * Adds new upload field to use with Powermail
@@ -97,4 +100,5 @@ issues (and security problems), the development environment, the checks before a
 [2]: https://extensions.typo3.org/extension/uppload/
 [3]: https://github.com/Kephson/uppload
 [4]: https://semver.org/
+[5]: https://docs.typo3.org/p/ehaerer/uppload/main/en-us/
 

@@ -16,6 +16,11 @@
 		}
 	],
 	"homepage": "https://ephra.im",
+	"support": {
+		"issues": "https://github.com/Kephson/uppload/issues",
+		"source": "https://github.com/Kephson/uppload",
+		"docs": "https://docs.typo3.org/p/ehaerer/uppload/main/en-us/"
+	},
 	"require": {
 		"php": "^8.2",
 		"ext-fileinfo": "*",
