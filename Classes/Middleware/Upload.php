@@ -57,6 +57,11 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     public const SESSION_KEY_MESSAGES = 'messages';
 
+    /**
+     * Maximum number of entries kept per session list (oldest entries are dropped)
+     */
+    public const SESSION_MAX_ENTRIES = 50;
+
     private bool $chunkedUpload = false;
 
     private ?FrontendUserAuthentication $feUserObj = null;
@@ -464,12 +469,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Store file in session.
-     *
-     * @param mixed $filePath
-     * @param string $key
+     * Append an entry to a session list, keeping only the last SESSION_MAX_ENTRIES entries.
      */
-    protected function updateDataInSession(mixed $filePath, string $key = self::SESSION_KEY_FILES): void
+    protected function updateDataInSession(mixed $data, string $key = self::SESSION_KEY_FILES): void
     {
         $currentData = $this->getSessionData($key);
 
@@ -477,9 +479,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             $currentData = [];
         }
 
-        $currentData[] = $filePath;
+        $currentData[] = $data;
 
-        $this->saveDataInSession($currentData, $key);
+        $this->saveDataInSession(array_slice($currentData, -self::SESSION_MAX_ENTRIES), $key);
     }
 
     /**
