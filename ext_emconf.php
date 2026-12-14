@@ -1,12 +1,9 @@
 <?php /** @noinspection PhpUndefinedVariableInspection */
 
-/* * *************************************************************
- * Extension Manager/Repository config file for ext "uppload".
- *
- * Manual updates:
- * Only the data in the array - everything else is removed by next
- * writing. "version" and "dependencies" must not be touched!
- * ************************************************************* */
+/**
+ * Extension metadata for the Extension Manager and the TYPO3 Extension Repository (classic mode).
+ * Keep "constraints" in sync with "require" in composer.json.
+ */
 
 $EM_CONF[$_EXTKEY] = [
     'title' => 'Uppload.js file upload',
@@ -15,7 +12,9 @@ $EM_CONF[$_EXTKEY] = [
     'version' => '2.0.0',
     'constraints' => [
         'depends' => [
+            'php' => '8.2.0-8.4.99',
             'typo3' => '13.4.0-13.4.99',
+            'powermail' => '13.0.0-13.99.99',
         ],
         'conflicts' => [],
         'suggests' => [],
