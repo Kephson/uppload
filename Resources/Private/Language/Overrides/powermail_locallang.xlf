@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.0">
+	<file source-language="en" datatype="plaintext" original="messages" date="2026-12-14T12:00:00Z" product-name="uppload">
+		<header/>
+		<body>
+			<trans-unit id="validationerror_uppload_invalid_file" resname="validationerror_uppload_invalid_file">
+				<source>Please upload the image again.</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

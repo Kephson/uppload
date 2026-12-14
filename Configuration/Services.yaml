@@ -1,0 +1,10 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  EHAERER\Uppload\EventListener\:
+    resource: '../Classes/EventListener/*'
+    exclude:
+      - '../Classes/EventListener/*Trait.php'

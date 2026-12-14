@@ -2,7 +2,7 @@
 frontend_user_required = 1
 # cat=uppload; type=string; label=Default upload path
 upload_path = 1:form_uploads
-# cat=uppload; type=boolean; label=Save upload to session
+# cat=uppload; type=boolean; label=Save uploads in session: Store uploaded file URLs and error messages in the frontend user session. Required to check on form submit that the image was uploaded in the same session (recommended).
 save_session = 1
 # cat=uppload; type=string; label=Allowed file extensions
 file_extensions = jpg,png,jpeg

@@ -289,7 +289,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         return [
             'upload_path' => $extSettings['upload_path'] ?: '1:form_uploads',
             'feuser_required' => ExtensionSettings::isFrontendUserRequired($extSettings),
-            'save_session' => (bool)$extSettings['save_session'],
+            'save_session' => ExtensionSettings::isSaveSessionEnabled($extSettings),
             'obscure_dir' => (bool)$extSettings['obscure_dir'],
             'check_mime' => (bool)$extSettings['check_mime'],
             'extensions' => $extSettings['file_extensions'] ?: 'jpg,png,jpeg',

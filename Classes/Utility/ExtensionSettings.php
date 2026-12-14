@@ -11,6 +11,7 @@ namespace EHAERER\Uppload\Utility;
 
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -19,6 +20,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class ExtensionSettings
 {
     public const EXTKEY = 'uppload';
+
+    /**
+     * Powermail field type of the image upload field (see Configuration/TsConfig/Page/Page.tsconfig)
+     */
+    public const POWERMAIL_FIELD_TYPE = 'imageUpload';
 
     /**
      * Get all extension settings.
@@ -39,7 +45,19 @@ class ExtensionSettings
     }
 
     /**
+     * Whether uploaded file URLs and error messages are stored in the frontend user session. Defaults to true if the
+     * setting is missing. Required to validate image upload fields on form submit.
+     */
+    public static function isSaveSessionEnabled(?array $settings = null): bool
+    {
+        $settings ??= self::getAll();
+
+        return (bool)($settings['save_session'] ?? true);
+    }
+
+    /**
      * Whether the current visitor may upload files (login not required or frontend user logged in).
+     * @throws AspectNotFoundException
      */
     public static function isUploadAllowedForCurrentUser(): bool
     {
