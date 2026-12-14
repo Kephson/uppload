@@ -13,8 +13,10 @@ Thank you for helping to improve the TYPO3 extension `uppload` (image upload fie
 
 ### Security issues
 
-Do **not** report security problems in a public issue. Write to the maintainer instead (e-mail address in
-`ext_emconf.php`) and describe the problem and how to reproduce it.
+Do **not** report security problems in a public issue. Report them privately with
+[Report a vulnerability](https://github.com/Kephson/uppload/security/advisories/new) in the Security tab of the
+repository, or write to the maintainer (e-mail address in `ext_emconf.php`). Please describe the problem and how to
+reproduce it.
 
 ## Pull requests
 
