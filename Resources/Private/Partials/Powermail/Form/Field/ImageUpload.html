@@ -1,6 +1,7 @@
 {namespace vh=In2code\Powermail\ViewHelpers}
-<f:asset.script identifier="img-uppload-js" src="EXT:uppload/Resources/Public/Uppload/simple.js" />
-<f:asset.css identifier="img-uppload-js" href="EXT:uppload/Resources/Public/Uppload/simple.css" />
+<f:comment>The JS bundle (uppload language) is selected by the site language via the label "javascript_bundle"</f:comment>
+<f:asset.script identifier="img-uppload-js" src="EXT:uppload/Resources/Public/Uppload/{f:translate(key: 'javascript_bundle', extensionName: 'uppload', default: 'simple')}.js" />
+<f:asset.css identifier="img-uppload-css" href="EXT:uppload/Resources/Public/Uppload/simple.css" />
 
 <div class="powermail_uppload powermail_fieldwrap powermail_fieldwrap_type_input powermail_fieldwrap_{field.marker} {field.css} {settings.styles.framework.fieldAndLabelWrappingClasses}"
      data-pic="#uppload-pic-{field.uid}" data-btn="#uppload-btn-{field.uid}" data-input="#powermail_field_{field.uid}"

@@ -9,6 +9,10 @@
 			<trans-unit id="select-image" xml:space="preserve">
 				<source>Select picture</source>
 			</trans-unit>
+			<trans-unit id="javascript_bundle" translate="no" xml:space="preserve">
+				<note>Technical value, not a label: file name (without .js) of the uppload bundle in Resources/Public/Uppload/ for this language.</note>
+				<source>simple</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>
