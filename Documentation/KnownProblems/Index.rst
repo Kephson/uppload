@@ -4,7 +4,10 @@
 Known problems
 ==============
 
-*   Uploaded images that are never submitted with a form are not deleted.
+*   Uploaded images that are never submitted with a form are only deleted by
+    the console command ``uppload:cleanup`` (see :ref:`administration-cleanup`).
+    It can not tell images of forms that do not store mails in the database
+    apart from unused uploads.
 *   The upload token and the login check are rendered with the form. If the
     form is cached (Powermail setting ``enableCaching``), the token expires
     after 24 hours and is shared by all visitors of the cached page. Keep

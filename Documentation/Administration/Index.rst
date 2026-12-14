@@ -78,13 +78,45 @@ of TYPO3.
 Uploaded files
 ==============
 
-The extension does not delete uploaded images:
+Uploaded images are not deleted automatically:
 
 *   images of forms that were never submitted stay in the upload folder,
 *   images stay when mails are deleted in the Powermail module.
 
-Delete old files in the upload folder regularly, for example with a cron job,
-according to your data retention rules.
+The console command ``uppload:cleanup`` deletes files in the upload folder
+that are not referenced by a stored Powermail mail:
+
+..  code-block:: bash
+
+    # list the files that would be deleted
+    vendor/bin/typo3 uppload:cleanup --dry-run
+
+    # delete unreferenced files older than 7 days
+    vendor/bin/typo3 uppload:cleanup --min-age=7
+
+A file is referenced if an answer of a mail that is not deleted contains its
+URL. Answers of hidden mails (for example double opt-in not confirmed yet)
+count as well. The command
+
+*   only deletes files older than ``--min-age`` days (default ``2``), so images
+    of forms that are filled in at the moment are kept,
+*   deletes empty subfolders (for example random folders of
+    :confval:`obscure_dir <uppload-obscure-dir>`),
+*   never touches hidden files and folders like ``.htaccess`` and the folders
+    ``_processed_`` and ``_temp_``,
+*   does nothing if the upload folder does not exist.
+
+Run it regularly with the scheduler task "Execute console commands" or a cron
+job.
+
+..  warning::
+
+    Only use the command if Powermail stores the mails in the database (form
+    setting "Store mails in database", TypoScript
+    ``plugin.tx_powermail.settings.setup.db.enable = 1``). If a form only
+    sends mails, its images are not referenced anywhere and are deleted; the
+    links in the sent mails then lead nowhere. The upload folder is shared by
+    all forms. Check the result with ``--dry-run`` first.
 
 The uploaded files are not indexed in the TYPO3 file abstraction layer (FAL)
 when they are uploaded. They are indexed when an editor opens the folder in

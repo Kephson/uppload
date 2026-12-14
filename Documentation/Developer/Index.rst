@@ -136,6 +136,19 @@ Powermail event listeners
 
 ..  _developer-viewhelper:
 
+Cleanup command
+===============
+
+The console command ``uppload:cleanup``
+(:php:`EHAERER\Uppload\Command\CleanupCommand`, see
+:ref:`administration-cleanup`) uses the service
+:php:`EHAERER\Uppload\Service\OrphanedUploadFinder`. It collects the values of
+all answers of not deleted mails (table ``tx_powermail_domain_model_answer``)
+that contain the URL path of the upload folder, for example
+``/fileadmin/form_uploads/``, and maps them to paths inside the folder. Host,
+query string and a subdirectory in front of the folder path are ignored, so
+URLs stored before a domain change still match. Files are deleted via FAL.
+
 ViewHelpers
 ===========
 

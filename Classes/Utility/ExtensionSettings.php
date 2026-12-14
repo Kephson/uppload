@@ -35,6 +35,16 @@ class ExtensionSettings
     }
 
     /**
+     * Upload folder as combined identifier "<storage uid>:<folder>" (default "1:form_uploads").
+     */
+    public static function getUploadPath(?array $settings = null): string
+    {
+        $settings ??= self::getAll();
+
+        return trim((string)($settings['upload_path'] ?? '')) ?: '1:form_uploads';
+    }
+
+    /**
      * Whether uploads require a logged-in frontend user. Defaults to true if the setting is missing.
      */
     public static function isFrontendUserRequired(?array $settings = null): bool

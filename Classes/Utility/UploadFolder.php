@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EHAERER\Uppload\Utility;
+
+/**
+ * This file is part of the "uppload" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ */
+
+use EHAERER\Uppload\Exception\InvalidArgument\InvalidConfigurationException;
+use EHAERER\Uppload\Exception\InvalidArgument\InvalidUploadDirectoryException;
+use Psr\Log\LoggerInterface;
+use Throwable;
+use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
+use TYPO3\CMS\Core\Resource\Folder;
+use TYPO3\CMS\Core\Resource\StorageRepository;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\MathUtility;
+
+/**
+ * Resolves the configured upload folder (FAL combined identifier, e.g. "1:form_uploads").
+ *
+ * Shared by the upload middleware and the cleanup command.
+ */
+final class UploadFolder
+{
+    /**
+     * @param string $uploadPath Combined identifier "<storage uid>:<folder>"
+     * @param bool $create Create a missing folder (incl. parent folders)
+     *
+     * @throws InvalidConfigurationException if the upload path is not a combined identifier
+     * @throws InvalidUploadDirectoryException|InsufficientFolderAccessPermissionsException if the storage is missing, not public / local, or the folder is missing
+     *                                         and can not (or must not) be created
+     */
+    public static function get(string $uploadPath, bool $create = true, ?LoggerInterface $logger = null): Folder
+    {
+        [$storageUid, $folderIdentifier] = array_pad(explode(':', $uploadPath, 2), 2, '');
+        $folderIdentifier = trim($folderIdentifier, '/');
+        if (!MathUtility::canBeInterpretedAsInteger($storageUid) || (int)$storageUid < 1 || $folderIdentifier === '') {
+            throw new InvalidConfigurationException(
+                'Upload path must be a folder in a storage, e.g. "1:form_uploads".',
+                4810257393
+            );
+        }
+
+        $storage = GeneralUtility::makeInstance(StorageRepository::class)->findByUid((int)$storageUid);
+        if ($storage === null) {
+            throw new InvalidUploadDirectoryException('Storage of the upload folder does not exist.', 4810257394);
+        }
+        // Checked here as well, so no folder is created in a storage that can not be used
+        if ($storage->getDriverType() !== 'Local' || !$storage->isPublic()) {
+            throw new InvalidUploadDirectoryException('Upload folder must be in a public local storage.', 4810257395);
+        }
+
+        if ($storage->hasFolder('/' . $folderIdentifier . '/')) {
+            return $storage->getFolder('/' . $folderIdentifier . '/');
+        }
+        if (!$create) {
+            throw new InvalidUploadDirectoryException('Upload folder does not exist.', 4810257398);
+        }
+
+        // Create a missing upload folder (incl. parent folders) on the first upload
+        try {
+            $folder = $storage->createFolder($folderIdentifier);
+        } catch (Throwable $exception) {
+            throw new InvalidUploadDirectoryException(
+                'Upload folder does not exist and could not be created.',
+                4810257396,
+                $exception
+            );
+        }
+        $logger?->notice('Created missing upload folder "' . $storageUid . ':' . $folder->getIdentifier() . '".');
+
+        return $folder;
+    }
+}

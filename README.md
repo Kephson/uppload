@@ -61,18 +61,32 @@ Admin Tools > Settings > Extension Configuration > uppload
 | `max_image_height` | `2000` | Maximum image height in pixels, like `max_image_width`. `0` = no limit. |
 | `rate_limit` | `60` | Maximum upload requests per hour and frontend user (not logged in: per IP address); further requests get HTTP 429. `0` = no limit. |
 
-### 4.2 Changelog
+### 4.2 Cleanup of unused uploads
+
+The console command `uppload:cleanup` deletes files in the upload folder that are not referenced by a stored
+(not deleted) Powermail mail and are older than `--min-age` days (default 2), plus empty subfolders.
+Use `--dry-run` to list the files first. Run it with the scheduler task "Execute console commands" or a cron job.
+
+Only use it if Powermail stores the mails in the database: images of forms that only send mails are not referenced
+anywhere and would be deleted.
+
+```bash
+vendor/bin/typo3 uppload:cleanup --dry-run
+vendor/bin/typo3 uppload:cleanup --min-age=7
+```
+
+### 4.3 Changelog
 
 Please have a look into the [Github repository][3].
 
-### 4.3 Release Management
+### 4.4 Release Management
 
 Uppload uses [**semantic versioning**][4], which means, that
 * **bugfix updates** (e.g. 1.0.0 => 1.0.1) just includes small bugfixes or security relevant stuff without breaking changes,
 * **minor updates** (e.g. 1.0.0 => 1.1.0) includes new features and smaller tasks without breaking changes,
 * and **major updates** (e.g. 1.0.0 => 2.0.0) breaking changes wich can be refactorings, features or bugfixes.
 
-### 4.4 Contribution
+### 4.5 Contribution
 
 **Pull Requests** are gladly welcome! Nevertheless please don't forget to add an issue and connect it to your pull requests.
 This is very helpful to understand what kind of issue the **PR** is going to solve.

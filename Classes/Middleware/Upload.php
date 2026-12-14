@@ -23,12 +23,9 @@ use Throwable;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\NormalizedParams;
-use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Exception\UploadSizeException;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Resource\StorageRepository;
-use TYPO3\CMS\Core\Utility\MathUtility;
 use EHAERER\Uppload\Exception\AuthenticationException;
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\Exception\InvalidArgument;
@@ -37,6 +34,7 @@ use EHAERER\Uppload\Security\UploadToken;
 use EHAERER\Uppload\Utility\ExtensionSettings;
 use EHAERER\Uppload\Utility\Filesystem;
 use EHAERER\Uppload\Utility\FileValidation;
+use EHAERER\Uppload\Utility\UploadFolder;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 
 /**
@@ -384,7 +382,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     {
         $extSettings = ExtensionSettings::getAll();
         return [
-            'upload_path' => $extSettings['upload_path'] ?: '1:form_uploads',
+            'upload_path' => ExtensionSettings::getUploadPath($extSettings),
             'feuser_required' => ExtensionSettings::isFrontendUserRequired($extSettings),
             'save_session' => ExtensionSettings::isSaveSessionEnabled($extSettings),
             'obscure_dir' => (bool)$extSettings['obscure_dir'],
@@ -416,45 +414,11 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      * Get the configured upload folder (FAL combined identifier, e.g. "1:form_uploads"); a missing folder is created.
      *
      * @throws InvalidArgument\InvalidConfigurationException if the upload path is not a combined identifier
-     * @throws InvalidArgument\InvalidUploadDirectoryException|InsufficientFolderAccessPermissionsException if the storage is missing, not public / local or the folder can not be created
+     * @throws InvalidArgument\InvalidUploadDirectoryException if the storage is missing, not public / local or the folder can not be created
      */
     protected function getUploadFolder(): Folder
     {
-        [$storageUid, $folderIdentifier] = array_pad(explode(':', (string)$this->config['upload_path'], 2), 2, '');
-        $folderIdentifier = trim($folderIdentifier, '/');
-        if (!MathUtility::canBeInterpretedAsInteger($storageUid) || (int)$storageUid < 1 || $folderIdentifier === '') {
-            throw new InvalidArgument\InvalidConfigurationException(
-                'Upload path must be a folder in a storage, e.g. "1:form_uploads".',
-                4810257393
-            );
-        }
-
-        $storage = GeneralUtility::makeInstance(StorageRepository::class)->findByUid((int)$storageUid);
-        if ($storage === null) {
-            throw new InvalidArgument\InvalidUploadDirectoryException('Storage of the upload folder does not exist.', 4810257394);
-        }
-        // Checked here as well, so no folder is created in a storage that can not be used
-        if ($storage->getDriverType() !== 'Local' || !$storage->isPublic()) {
-            throw new InvalidArgument\InvalidUploadDirectoryException('Upload folder must be in a public local storage.', 4810257395);
-        }
-
-        if ($storage->hasFolder('/' . $folderIdentifier . '/')) {
-            return $storage->getFolder('/' . $folderIdentifier . '/');
-        }
-
-        // Create a missing upload folder (incl. parent folders) on the first upload
-        try {
-            $folder = $storage->createFolder($folderIdentifier);
-        } catch (Throwable $exception) {
-            throw new InvalidArgument\InvalidUploadDirectoryException(
-                'Upload folder does not exist and could not be created.',
-                4810257396,
-                $exception
-            );
-        }
-        $this->logger?->notice('Created missing upload folder "' . $storageUid . ':' . $folder->getIdentifier() . '".');
-
-        return $folder;
+        return UploadFolder::get((string)$this->config['upload_path'], true, $this->logger);
     }
 
     /**

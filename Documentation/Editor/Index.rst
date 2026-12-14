@@ -58,4 +58,5 @@ file, for example ``photo.jpg`` for a selected ``photo.png``.
 ..  note::
 
     Uploaded images stay in the upload folder. They are not deleted when a
-    mail is deleted in the Powermail module.
+    mail is deleted in the Powermail module. An administrator can delete
+    images that no stored mail refers to with a regular cleanup task.
