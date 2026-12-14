@@ -42,43 +42,22 @@ class FileValidation
     }
 
     /**
-     * Retrieves MIME type from given file.
+     * Detects the MIME type of the file content with ext-fileinfo (required by composer.json).
      *
-     * @param string $filePath
+     * Returns an empty string if it can not be detected, so the MIME check fails. Never falls back to the MIME type
+     * sent by the client or to shell commands.
      *
-     * @return string
+     * @return string MIME type incl. optional parameters, e.g. "image/png; charset=binary"
      */
     public static function getMimeType(string $filePath): string
     {
-        if (function_exists('finfo_open')) {
-            $info = @finfo_open(FILEINFO_MIME);
-            if ($info) {
-                $tempMime = @finfo_file($info, $filePath);
-                finfo_close($info);
-                if ($tempMime) {
-                    return $tempMime;
-                }
-            }
+        if (!is_file($filePath) || !is_readable($filePath)) {
+            return '';
         }
 
-        if (function_exists('mime_content_type')) {
-            return mime_content_type($filePath);
-        }
+        $mimeType = (new \finfo(FILEINFO_MIME))->file($filePath);
 
-        if (function_exists('exec') && function_exists('escapeshellarg')
-			&& ($tempMime = trim(@exec('file -bi '.@escapeshellarg($filePath))))
-		) {
-            return $tempMime;
-        }
-
-        if (function_exists('pathinfo') && ($pathinfo = @pathinfo($filePath))
-			&& (in_array($pathinfo['extension'], MimeTypes::$imageTypes) && $size = getimagesize($filePath))
-		) {
-            return $size['mime'];
-        }
-
-        // Fallback default which is totally insecure
-        return $_FILES['file']['type'];
+        return is_string($mimeType) ? $mimeType : '';
     }
 
     /**

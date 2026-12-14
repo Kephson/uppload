@@ -14,27 +14,6 @@ namespace EHAERER\Uppload\Statics;
  */
 class MimeTypes
 {
-    public static array $imageTypes = [
-        'gif',
-        'jpeg',
-        'jpg',
-        'png',
-        'swf',
-        'psd',
-        'bmp',
-        'tiff',
-        'tif',
-        'jpc',
-        'jp2',
-        'jpx',
-        'jb2',
-        'swc',
-        'iff',
-        'wbmp',
-        'xbm',
-        'ico',
-    ];
-
     public static array $mimeTypes = [
         '3dmf' => ['x-world/x-3dmf'],
         '3dm' => ['x-world/x-3dmf'],
