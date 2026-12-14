@@ -70,7 +70,6 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     private ?array $config = [
         'upload_path' => '1:form_uploads',
         'feuser_required' => true,
-        'feuser_field' => '',
         'save_session' => true,
         'obscure_dir' => false,
         'check_mime' => true,
@@ -257,7 +256,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         FileValidation::checkFileExtension($this->getFileName(), $this->config['extensions']);
 
         // Get upload directory (absolute path and public URL)
-        $this->subDirectory = $this->getUploadSubDirectory($this->getUserDirectory(), $this->config['obscure_dir']);
+        $this->subDirectory = $this->getUploadSubDirectory($this->config['obscure_dir']);
         $this->uploadPath = rtrim($this->config['upload_dir'] . '/' . $this->subDirectory, '/');
         $this->uploadUrl = rtrim($this->config['upload_url'] . '/' . $this->subDirectory, '/');
         Filesystem::createFolder($this->uploadPath);
@@ -268,48 +267,6 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     protected function getFeUser(): ?FrontendUserAuthentication
     {
         return $this->feUserObj;
-    }
-
-    /**
-     * Get subdirectory based upon user data.
-     */
-    protected function getUserDirectory(): string
-    {
-        $record = $this->getFeUser()->user;
-        $field = $this->config['feuser_field'];
-
-        switch ($field) {
-            case 'name':
-            case 'username':
-                $directory = $record[$field];
-                break;
-
-            case 'fullname':
-                $parts = [$record['first_name'], $record['middle_name'], $record['last_name']];
-                $directory = implode('_', array_values(array_filter($parts)));
-                break;
-
-            case 'uid':
-            case 'pid':
-                $directory = (string)$record[$field];
-                break;
-
-            case 'lastlogin':
-                try {
-                    $date = new \DateTime('@' . $record[$field]);
-                    $date->setTimezone(new \DateTimeZone(date_default_timezone_get()));
-                    $directory = strftime('%Y%m%d-%H', $date->format('U'));
-                } catch (Exception $exception) {
-                    $directory = 'checkTimezone';
-                }
-
-                break;
-
-            default:
-                $directory = '';
-        }
-
-        return preg_replace('#[^0-9a-zA-Z\-.]#', '_', $directory);
     }
 
     protected function checkUploadConfig(): void
@@ -332,7 +289,6 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         return [
             'upload_path' => $extSettings['upload_path'] ?: '1:form_uploads',
             'feuser_required' => ExtensionSettings::isFrontendUserRequired($extSettings),
-            'feuser_field' => '',
             'save_session' => (bool)$extSettings['save_session'],
             'obscure_dir' => (bool)$extSettings['obscure_dir'],
             'check_mime' => (bool)$extSettings['check_mime'],
@@ -355,11 +311,6 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
 
         $this->config['upload_dir'] = Filesystem::getAbsoluteFolderPath($folder);
         $this->config['upload_url'] = rtrim($this->getWebAbsoluteUrl($publicUrl), '/');
-
-        // Make sure no user based path is added when there is no user available
-        if (!$this->config['feuser_required']) {
-            $this->config['feuser_field'] = '';
-        }
     }
 
     /**
@@ -409,17 +360,9 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      *
      * @throws Exception
      */
-    protected function getUploadSubDirectory(string $userDirectory = '', bool $obscure = false): string
+    protected function getUploadSubDirectory(bool $obscure = false): string
     {
-        $parts = [];
-        if ($userDirectory !== '') {
-            $parts[] = $userDirectory;
-        }
-        if ($obscure) {
-            $parts[] = Filesystem::getRandomDirName(20);
-        }
-
-        return implode('/', $parts);
+        return $obscure ? Filesystem::getRandomDirName(20) : '';
     }
 
     /**
