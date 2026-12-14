@@ -47,11 +47,19 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     public const SESSION_KEY_PREFIX = 'uppload_';
 
+    /**
+     * Session key (with prefix: "uppload_files") of the list of uploaded file paths
+     */
+    public const SESSION_KEY_FILES = 'files';
+
+    /**
+     * Session key (with prefix: "uppload_messages") of the list of error messages
+     */
+    public const SESSION_KEY_MESSAGES = 'messages';
+
     private bool $chunkedUpload = false;
 
     private ?FrontendUserAuthentication $feUserObj = null;
-
-    private ?int $uid = null;
 
     private ?array $config = [
         'upload_path' => '1:form_uploads',
@@ -154,7 +162,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         ];
 
         if ($storeInSession && $this->config['save_session'] && $this->getFeUser() !== null) {
-            $this->updateDataInSession($data, $this->uid . '_messages');
+            $this->updateDataInSession($data, self::SESSION_KEY_MESSAGES);
         }
 
         return [
@@ -450,7 +458,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
         GeneralUtility::fixPermissions($filePath);
 
         if ($this->config['save_session']) {
-            $this->updateDataInSession($filePath, $this->uid . '_files');
+            $this->updateDataInSession($filePath, self::SESSION_KEY_FILES);
         }
         $this->filepath = $filePath;
     }
@@ -461,7 +469,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      * @param mixed $filePath
      * @param string $key
      */
-    protected function updateDataInSession(mixed $filePath, string $key = 'files'): void
+    protected function updateDataInSession(mixed $filePath, string $key = self::SESSION_KEY_FILES): void
     {
         $currentData = $this->getSessionData($key);
 
