@@ -9,6 +9,9 @@
 			<trans-unit id="select-image" xml:space="preserve">
 				<source>Select picture</source>
 			</trans-unit>
+			<trans-unit id="image_preview.alt" xml:space="preserve">
+				<source>Preview of the uploaded image</source>
+			</trans-unit>
 			<trans-unit id="login_required" xml:space="preserve">
 				<source>Please log in to upload an image.</source>
 			</trans-unit>

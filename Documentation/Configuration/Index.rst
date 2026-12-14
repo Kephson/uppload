@@ -207,8 +207,9 @@ the language of the site:
     version,
 *   all other languages load the English version.
 
-The labels of the field (button, login hint) and the validation message on
-form submit are translated with language files and can be overridden with
+The labels of the field (button, login hint, alternative text of the preview
+image) and the validation message on form submit are translated with language
+files and can be overridden with
 :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']`
 (:php:`$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']` since
 TYPO3 14):
