@@ -18,7 +18,9 @@ on.
 
 Request
     :http:`POST /?uppload=1` as ``multipart/form-data`` with the image in the
-    field ``file``. Other methods are answered with HTTP 405.
+    field ``file``. Other methods are answered with HTTP 405. If TYPO3 is
+    installed in a subdirectory, the URL starts with it, for example
+    ``/cms/?uppload=1``. The path of the URL is not evaluated otherwise.
 
 Successful response
     ..  code-block:: json
@@ -113,20 +115,34 @@ Powermail event listeners
 
 ..  _developer-viewhelper:
 
-ViewHelper
-==========
+ViewHelpers
+===========
 
-The partial uses the ViewHelper ``uppload:uploadAllowed`` to decide whether
-the upload widget or the login hint is shown:
+``uppload:uploadAllowed``
+    Returns whether the current visitor may upload images. The partial uses it
+    to decide whether the upload widget or the login hint is shown.
+
+``uppload:uploadUrl``
+    Returns the URL of the upload endpoint, including the subdirectory of the
+    TYPO3 installation, for example ``/?uppload=1`` or ``/cms/?uppload=1``. The
+    partial passes it to the JavaScript in the attribute ``data-endpoint``.
 
 ..  code-block:: html
 
     {namespace uppload=EHAERER\Uppload\ViewHelpers}
 
     <f:if condition="{uppload:uploadAllowed()}">
-        <f:then>Upload widget</f:then>
+        <f:then>
+            <div class="powermail_uppload" data-endpoint="{uppload:uploadUrl()}">
+                Upload widget
+            </div>
+        </f:then>
         <f:else>Login hint</f:else>
     </f:if>
+
+If you override the partial, keep the attribute ``data-endpoint``. Without it,
+the JavaScript falls back to ``/?uppload=1``, which only works if TYPO3 is
+installed in the document root.
 
 ..  _developer-javascript:
 

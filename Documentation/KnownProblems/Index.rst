@@ -4,9 +4,6 @@
 Known problems
 ==============
 
-*   The upload URL ``/?uppload=1`` is fixed in the JavaScript. Installations
-    of TYPO3 in a subdirectory (for example ``https://example.com/cms/``) do
-    not work yet.
 *   Uploaded files are stored in the public upload folder before the MIME
     type is checked. Files that fail the check are deleted immediately.
 *   The file size and the image dimensions are only checked in the browser.

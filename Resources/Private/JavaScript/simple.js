@@ -19,11 +19,13 @@ Array.prototype.forEach.call(upploadElements, function (el) {
   let maxwidth = el.dataset.maxwidth;
   let maxheight = el.dataset.maxheight;
   let maxFileSize = el.dataset.maxFileSize;
+  // Rendered by the partial with the site path of the TYPO3 installation (e.g. "/cms/?uppload=1")
+  let endpoint = el.dataset.endpoint || "/?uppload=1";
 
   let uploader = new Uppload({
     lang: en_master,
     uploader: typo3Uploader({
-      endpoint: "/?uppload=1",
+      endpoint: endpoint,
       fileKeyName: "file"
     }),
     bind: [

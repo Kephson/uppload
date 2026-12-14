@@ -46,6 +46,11 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
     const EXTKEY = 'uppload';
 
     /**
+     * Request parameter (query or body) that marks a request as upload request: "?uppload=1"
+     */
+    public const REQUEST_PARAMETER = 'uppload';
+
+    /**
      * @var string
      */
     public const SESSION_KEY_PREFIX = 'uppload_';
@@ -111,7 +116,7 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $uid = $request->getParsedBody()['uppload'] ?? $request->getQueryParams()['uppload'] ?? null;
+        $uid = $request->getParsedBody()[self::REQUEST_PARAMETER] ?? $request->getQueryParams()[self::REQUEST_PARAMETER] ?? null;
 
         if ((int)$uid !== 1) {
             return $handler->handle($request);
