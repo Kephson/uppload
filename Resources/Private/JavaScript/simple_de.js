@@ -20,6 +20,12 @@ Array.prototype.forEach.call(upploadElements, function (el) {
   let maxwidth = parseInt(el.dataset.maxwidth, 10) || undefined;
   let maxheight = parseInt(el.dataset.maxheight, 10) || undefined;
   let maxFileSize = parseInt(el.dataset.maxFileSize, 10) || undefined;
+  // Image types of the setting "file_extensions"; the default list only for templates without the attribute
+  let mimeTypes = el.dataset.mimeTypes !== undefined
+    ? el.dataset.mimeTypes.split(',').filter(Boolean)
+    : ["image/png", "image/jpeg", "image/pjpeg", "image/x-citrix-jpeg"];
+  // Images are converted before the upload: JPEG (PNG with transparency), WebP or PNG, depending on the allowed extensions
+  let outputMimeType = el.dataset.outputMimeType || undefined;
   // Rendered by the partial with the site path of the TYPO3 installation (e.g. "/cms/?uppload=1")
   let endpoint = el.dataset.endpoint || "/?uppload=1";
   // Signed upload token rendered by the partial, sent in the header "X-Uppload-Token"
@@ -41,11 +47,12 @@ Array.prototype.forEach.call(upploadElements, function (el) {
       document.querySelector(pic)
     ],
     maxWidth: maxwidth,
-    maxHeight: maxheight
+    maxHeight: maxheight,
+    compressionToMime: outputMimeType
   });
   uploader.use([new Local({
     maxFileSize: maxFileSize,
-    mimeTypes: ["image/png", "image/jpeg", "image/pjpeg", "image/x-citrix-jpeg"]
+    mimeTypes: mimeTypes
   })]);
   uploader.use([
     new Crop(),

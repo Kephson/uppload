@@ -217,8 +217,11 @@ ViewHelpers
 
 ``uppload:uploadLimits``
     Returns the limits of the extension settings for the upload dialog:
-    ``maxFileSize`` (bytes), ``maxWidth`` and ``maxHeight`` (pixels); ``0``
-    means no limit.
+    ``maxFileSize`` (bytes), ``maxWidth`` and ``maxHeight`` (pixels), ``0``
+    means no limit; ``mimeTypes`` (comma-separated image types of the allowed
+    file extensions that browsers can read) and ``outputMimeType`` (format the
+    dialog converts images to before the upload, empty if no suitable file
+    extension is allowed).
 
 ``uppload:uploadToken``
     Returns a signed upload token for the current frontend user (valid for 24
@@ -272,16 +275,18 @@ must be added to ``SERVER_ERROR_KEYS`` and to all language files in
 :file:`Resources/Private/I18n/`.
 
 uppload re-encodes the image before the upload (the effects create PNG, the
-compression creates JPEG for images without transparency) but keeps the
-original file name. The uploader therefore sends the file with an extension
-matching its content type (``getUploadFileName()``, for example
+compression creates the format of ``data-output-mime-type``: JPEG, WebP or
+PNG, images with transparency stay PNG unless the format is WebP) but keeps
+the original file name. The uploader therefore sends the file with an
+extension matching its content type (``getUploadFileName()``, for example
 ``photo.png`` with JPEG content as ``photo.jpg``), so that the MIME check of
-the middleware passes. ``jpg`` and ``png`` must both be allowed in
-:confval:`file_extensions <uppload-file-extensions>`.
+the middleware passes.
 
-The file types offered in the upload dialog are set in the option
-``mimeTypes`` of the ``Local`` service in :file:`simple.js` and
-:file:`simple_de.js`.
+The file types offered in the upload dialog (option ``mimeTypes`` of the
+``Local`` service) come from ``data-mime-types``, see
+:confval:`file_extensions <uppload-file-extensions>`. The default list in
+:file:`simple.js` and :file:`simple_de.js` is only used if the attribute is
+missing.
 
 ..  _developer-javascript-languages:
 

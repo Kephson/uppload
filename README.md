@@ -53,7 +53,7 @@ Admin Tools > Settings > Extension Configuration > uppload
 | `frontend_user_required` | `1` | Only logged-in frontend users may upload files. Anonymous uploads are rejected with HTTP 403 and an error message in the upload dialog. Disabling it allows anyone to upload files into a public folder – only do this if you really need anonymous uploads. |
 | `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`) in a public, local and writable storage. A missing folder is created with the first upload. Uploaded files are added and indexed via FAL. |
 | `save_session` | `1` | Store uploaded file URLs and error messages in the frontend user session. Required for the submit check: on form submit, the value of an "Image upload" field must be an image uploaded in the same session, otherwise Powermail shows a validation error. After a successful submit the URLs are removed from the session. Disabling this setting also disables the check, so any URL could be submitted. |
-| `file_extensions` | `jpg,png,jpeg` | Comma-separated list of allowed file extensions. |
+| `file_extensions` | `jpg,png,jpeg` | Comma-separated list of allowed file extensions; the upload dialog offers the matching image types. Images are converted to JPEG, WebP or PNG before the upload, so allow at least one of them (with JPEG also `png` for images with transparency). |
 | `check_mime` | `1` | Check that the MIME type of an uploaded file matches its extension. |
 | `obscure_dir` | `0` | Store every upload in a random subfolder. |
 | `max_file_size` | `10240` | Maximum file size in KB, checked in the upload dialog and on the server. `0` = no own limit (PHP and TYPO3 limits still apply). |

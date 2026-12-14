@@ -33,8 +33,82 @@ final class FileValidation
         'js', 'mjs',
     ];
 
+    /**
+     * Image types the upload dialog can read in the browser (canvas): only these are offered for selection.
+     */
+    public const SELECTABLE_MIME_TYPES = [
+        'image/jpeg', 'image/pjpeg', 'image/x-citrix-jpeg',
+        'image/png', 'image/x-png', 'image/x-citrix-png', 'image/vnd.mozilla.apng',
+        'image/gif', 'image/webp', 'image/bmp',
+    ];
+
+    /**
+     * Formats the upload dialog can write (canvas output) with their file extensions, in order of preference.
+     */
+    public const OUTPUT_MIME_TYPES = [
+        'image/jpeg' => ['jpg', 'jpeg', 'jpe'],
+        'image/webp' => ['webp'],
+        'image/png' => ['png'],
+    ];
+
     public function __construct(private readonly FileNameValidator $fileNameValidator)
     {
+    }
+
+    /**
+     * MIME types the upload dialog offers for selection: image types of the allowed file extensions
+     * that the browser can read. Extensions that are never allowed or blocked by TYPO3 are left out.
+     *
+     * @param string $allowedExtensions CSV list of allowed file extensions
+     * @return string[]
+     */
+    public function getSelectableMimeTypes(string $allowedExtensions): array
+    {
+        $mimeTypes = [];
+        foreach ($this->getUsableExtensions($allowedExtensions) as $extension) {
+            foreach (MimeTypes::$mimeTypes[$extension] ?? [] as $mimeType) {
+                if (in_array($mimeType, self::SELECTABLE_MIME_TYPES, true)) {
+                    $mimeTypes[$mimeType] = $mimeType;
+                }
+            }
+        }
+
+        return array_values($mimeTypes);
+    }
+
+    /**
+     * MIME type the upload dialog converts images to before the upload: the first of JPEG, WebP and PNG whose file
+     * extension is allowed, or an empty string if none is (uploads are rejected then). With JPEG, images with
+     * transparency are still uploaded as PNG.
+     *
+     * @param string $allowedExtensions CSV list of allowed file extensions
+     */
+    public function getOutputMimeType(string $allowedExtensions): string
+    {
+        $extensions = $this->getUsableExtensions($allowedExtensions);
+        foreach (self::OUTPUT_MIME_TYPES as $mimeType => $outputExtensions) {
+            if (array_intersect($outputExtensions, $extensions) !== []) {
+                return $mimeType;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Allowed file extensions (lower case) that pass the same checks as an upload in checkFileExtension().
+     *
+     * @return string[]
+     */
+    private function getUsableExtensions(string $allowedExtensions): array
+    {
+        $extensions = array_unique(array_map('strtolower', GeneralUtility::trimExplode(',', $allowedExtensions, true)));
+
+        return array_values(array_filter(
+            $extensions,
+            fn(string $extension): bool => !in_array($extension, self::ALWAYS_DENIED_EXTENSIONS, true)
+                && $this->fileNameValidator->isValid('image.' . $extension)
+        ));
     }
 
     /**

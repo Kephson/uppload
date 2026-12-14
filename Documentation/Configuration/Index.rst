@@ -78,8 +78,12 @@ apply to all sites of the installation.
     written to the TYPO3 log. Image extensions like ``jpg``, ``png``, ``gif``
     and ``webp`` are included.
 
-    The upload dialog only offers PNG and JPEG images. Other image types need
-    a change of the JavaScript, see :ref:`developer-javascript`.
+    The upload dialog offers the image types of these extensions that browsers
+    can read (JPEG, PNG, GIF, WebP and BMP). Before the upload it converts the
+    image to the first allowed format of JPEG (``jpg``, ``jpeg`` or ``jpe``),
+    WebP and PNG. With JPEG, images with transparency are uploaded as PNG, so
+    allow ``png`` as well (the default does). If none of these formats is
+    allowed, all uploads are rejected.
 
 ..  confval:: check_mime
     :name: uppload-check-mime
@@ -168,9 +172,11 @@ to your site package and add its partial path with a higher key, for example
 ``200``.
 
 The partial passes the limits of the extension settings to the upload dialog
-(``data-max-file-size``, ``data-maxwidth``, ``data-maxheight``, read with the
-ViewHelper ``uppload:uploadLimits``). Keep these attributes if you override
-the partial; the server checks the limits in any case.
+(``data-max-file-size``, ``data-maxwidth``, ``data-maxheight``) and the image
+types of :confval:`file_extensions <uppload-file-extensions>`
+(``data-mime-types``, ``data-output-mime-type``), read with the ViewHelper
+``uppload:uploadLimits``. Keep these attributes if you override the partial;
+the server checks limits and file types in any case.
 
 ..  _configuration-tsconfig:
 
