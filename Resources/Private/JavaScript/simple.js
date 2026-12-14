@@ -8,6 +8,15 @@ import {
 } from "uppload";
 import {typo3Uploader} from "./uploader.js";
 import {en_master} from "../I18n/en_master.js";
+import {de_master} from "../I18n/de_master.ts";
+
+/**
+ * Translations of the upload dialog by language code (attribute "data-lang", label "dialog_language")
+ */
+const LANGUAGES = {
+  en: en_master,
+  de: de_master,
+};
 
 const upploadElements = document.getElementsByClassName('powermail_uppload');
 
@@ -30,9 +39,11 @@ Array.prototype.forEach.call(upploadElements, function (el) {
   let endpoint = el.dataset.endpoint || "/?uppload=1";
   // Signed upload token rendered by the partial, sent in the header "X-Uppload-Token"
   let token = el.dataset.token || "";
+  // Language of the site, rendered by the partial; unknown languages fall back to English
+  let lang = LANGUAGES[el.dataset.lang] || en_master;
 
   let uploader = new Uppload({
-    lang: en_master,
+    lang: lang,
     uploader: typo3Uploader({
       endpoint: endpoint,
       token: token,

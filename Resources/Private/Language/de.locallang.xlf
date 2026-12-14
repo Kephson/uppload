@@ -19,10 +19,10 @@
 				<source>Please log in to upload an image.</source>
 				<target>Bitte melden Sie sich an, um ein Bild hochzuladen.</target>
 			</trans-unit>
-			<trans-unit id="javascript_bundle" translate="no" xml:space="preserve">
-				<note>Technical value, not a label: file name (without .js) of the uppload bundle in Resources/Public/Uppload/ for this language.</note>
-				<source>simple</source>
-				<target>simple_de</target>
+			<trans-unit id="dialog_language" translate="no" xml:space="preserve">
+				<note>Technical value, not a label: language code of the upload dialog texts (key of LANGUAGES in Resources/Private/JavaScript/simple.js).</note>
+				<source>en</source>
+				<target>de</target>
 			</trans-unit>
 		</body>
 	</file>

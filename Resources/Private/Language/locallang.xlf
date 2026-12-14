@@ -15,9 +15,9 @@
 			<trans-unit id="login_required" xml:space="preserve">
 				<source>Please log in to upload an image.</source>
 			</trans-unit>
-			<trans-unit id="javascript_bundle" translate="no" xml:space="preserve">
-				<note>Technical value, not a label: file name (without .js) of the uppload bundle in Resources/Public/Uppload/ for this language.</note>
-				<source>simple</source>
+			<trans-unit id="dialog_language" translate="no" xml:space="preserve">
+				<note>Technical value, not a label: language code of the upload dialog texts (key of LANGUAGES in Resources/Private/JavaScript/simple.js).</note>
+				<source>en</source>
 			</trans-unit>
 		</body>
 	</file>

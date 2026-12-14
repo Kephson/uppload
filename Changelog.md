@@ -20,6 +20,8 @@ rewritten, so please read the breaking changes before updating.
 - The field partial `Form/Field/ImageUpload.html` passes new data attributes to the upload dialog (`data-endpoint`,
   `data-token`, `data-max-file-size`, `data-maxwidth`, `data-maxheight`, `data-mime-types`, `data-output-mime-type`).
   Copies of the partial in site packages must be updated.
+- One JavaScript bundle for all languages: `simple_de.js` and `simple_de.css` were removed, the dialog language is
+  passed as `data-lang` (label `dialog_language`, replaces the label `javascript_bundle`).
 - On form submit, the value of an image upload field must be a file uploaded in the same frontend session (setting
   `save_session`); other values are rejected with a validation error.
 - The session keys for uploaded files and messages are now fixed (`uppload_files`, `uppload_messages`).

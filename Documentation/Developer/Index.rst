@@ -285,8 +285,7 @@ the middleware passes.
 The file types offered in the upload dialog (option ``mimeTypes`` of the
 ``Local`` service) come from ``data-mime-types``, see
 :confval:`file_extensions <uppload-file-extensions>`. The default list in
-:file:`simple.js` and :file:`simple_de.js` is only used if the attribute is
-missing.
+:file:`simple.js` is only used if the attribute is missing.
 
 ..  _developer-javascript-languages:
 
@@ -294,9 +293,11 @@ Add a language to the upload dialog
 -----------------------------------
 
 #.  Copy :file:`Resources/Private/I18n/en_master.js` and translate it.
-#.  Copy :file:`Resources/Private/JavaScript/simple.js` to a new entry file,
-    for example :file:`simple_fr.js`, and import the new language object.
-#.  Add the entry to :file:`webpack.config.js` and run ``npm run build``.
+#.  Import the new language object in
+    :file:`Resources/Private/JavaScript/simple.js` and add it to
+    ``LANGUAGES`` with its language code, for example ``fr``.
+#.  Run ``npm run build``.
 #.  Add the language file :file:`fr.locallang.xlf` with the label
-    ``javascript_bundle`` and the target ``simple_fr``. The partial loads the
-    bundle named in this label.
+    ``dialog_language`` and the target ``fr``. The partial passes this value
+    to the upload dialog (``data-lang``); unknown values fall back to
+    English.

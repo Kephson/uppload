@@ -205,13 +205,12 @@ of these pages:
 Languages
 =========
 
-The texts of the upload dialog are part of the JavaScript files. The
-extension contains an English and a German version. The version is selected by
-the language of the site:
+The texts of the upload dialog are part of the JavaScript file, which contains
+English and German. The language is selected by the language of the site:
 
-*   German site languages (``de``, ``de-AT``, ``de-CH``, …) load the German
-    version,
-*   all other languages load the English version.
+*   German site languages (``de``, ``de-AT``, ``de-CH``, …) show the German
+    texts,
+*   all other languages show the English texts.
 
 The labels of the field (button, login hint, alternative text of the preview
 image) and the validation message on form submit are translated with language

@@ -3,8 +3,7 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 
 module.exports = {
   entry: {
-    simple: './Resources/Private/JavaScript/simple.js',
-    simple_de: './Resources/Private/JavaScript/simple_de.js'
+    simple: './Resources/Private/JavaScript/simple.js'
   },
   output: {
     path: path.resolve(__dirname, './Resources/Public/Uppload'),
