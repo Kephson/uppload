@@ -37,8 +37,12 @@ The file extension and the MIME type
 (:confval:`check_mime <uppload-check-mime>`) are checked while the file is
 still in the temporary upload location of PHP. Only files that pass the checks
 are moved into the public upload folder. Only allow image file extensions in
-:confval:`file_extensions <uppload-file-extensions>`; never allow ``svg``,
-``html`` or script file extensions.
+:confval:`file_extensions <uppload-file-extensions>`.
+
+SVG, HTML, XML and JavaScript files are always rejected, even if their
+extensions are configured: browsers execute scripts in these files when they
+are opened from the public upload folder (cross-site scripting). The upload
+dialog never creates such files.
 
 Check on form submit
 --------------------

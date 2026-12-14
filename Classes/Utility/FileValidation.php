@@ -20,6 +20,18 @@ use EHAERER\Uppload\Statics\MimeTypes;
 class FileValidation
 {
     /**
+     * File extensions that are never allowed, independent of the configuration: browsers execute scripts in these files
+     * when they are opened from the public upload folder (stored XSS). The upload dialog never creates such files
+     * (canvas output is PNG, JPEG or WebP).
+     */
+    public const ALWAYS_DENIED_EXTENSIONS = [
+        'svg', 'svgz',
+        'html', 'htm', 'xhtml', 'xht', 'shtml',
+        'xml', 'xsl', 'xslt',
+        'js', 'mjs',
+    ];
+
+    /**
      * Checks file extension.
      *
      * @param string $fileName Filename to check
@@ -28,10 +40,15 @@ class FileValidation
     public static function checkFileExtension(string $fileName, string $allowedExtensions): void
     {
         $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-        $extensions = GeneralUtility::trimExplode(',', $allowedExtensions, true);
+        $extensions = array_map('strtolower', GeneralUtility::trimExplode(',', $allowedExtensions, true));
+
+        // never allow file types with active content, even if configured
+        if (in_array($fileExtension, self::ALWAYS_DENIED_EXTENSIONS, true)) {
+            throw new InvalidFileExtensionException('File type can contain active content and is never allowed.', 8599316583);
+        }
 
         // check if file extension is allowed (configuration record)
-        if (!in_array($fileExtension, $extensions)) {
+        if (!in_array($fileExtension, $extensions, true)) {
             throw new InvalidFileExtensionException('File extension is not allowed.', 8599316582);
         }
 
