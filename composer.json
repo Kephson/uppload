@@ -22,7 +22,6 @@
 		"in2code/powermail": "^13.0",
 		"symfony/rate-limiter": "^7.4",
 		"typo3/cms-core": "^13.4",
-		"typo3/cms-felogin": "^13.4",
 		"typo3/cms-frontend": "^13.4"
 	},
 	"require-dev": {
@@ -32,6 +31,9 @@
 		"ssch/typo3-rector": "^3.5",
 		"typo3/coding-standards": "^0.8",
 		"typo3/testing-framework": "^9.5"
+	},
+	"suggest": {
+		"typo3/cms-felogin": "Login form for frontend users: uploads require a logged-in frontend user by default"
 	},
 	"autoload": {
 		"psr-4": {

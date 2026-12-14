@@ -17,7 +17,9 @@ $EM_CONF[$_EXTKEY] = [
             'powermail' => '13.0.0-13.99.99',
         ],
         'conflicts' => [],
-        'suggests' => [],
+        'suggests' => [
+            'felogin' => '13.4.0-13.4.99',
+        ],
     ],
     'state' => 'stable',
     'author' => 'Ephraim Härer',

@@ -79,7 +79,9 @@ By default only **logged-in frontend users** can upload images. Visitors who
 are not logged in see the hint "Please log in to upload an image." instead of
 the upload button.
 
-*   Put forms with an image upload field on access-restricted pages, or
+*   Put forms with an image upload field on access-restricted pages and offer
+    a login form, for example with the system extension ``felogin``
+    (:composer:`typo3/cms-felogin`, not installed with this extension), or
 *   disable the setting :confval:`frontend_user_required <uppload-frontend-user-required>` if anonymous
     visitors must be able to upload images. Read
     :ref:`administration-security` first.

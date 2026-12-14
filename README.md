@@ -35,7 +35,8 @@ Download and install the [extension][2] with the extension manager module.
 3) Check the upload folder configured in the extension settings (default: `form_uploads` in the default storage `fileadmin/`, i.e. `1:form_uploads`). It is created with the first upload if it does not exist; the storage must be public, local and writable.
 4) Add a field of type **"Image upload"** to your Powermail form.
 5) **Frontend login:** by default only logged-in frontend users can upload images (see setting `frontend_user_required` below).
-   Place the form on an access-restricted page or disable the setting if anonymous visitors must be able to upload.
+   Place the form on an access-restricted page with a login form (e.g. system extension `felogin`, `typo3/cms-felogin`, not installed
+   with this extension) or disable the setting if anonymous visitors must be able to upload.
    Editors see this hint in the backend below the field type when they add an "Image upload" field.
 
 ## 3 Report issues
