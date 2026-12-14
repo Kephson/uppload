@@ -15,6 +15,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
+use Throwable;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
@@ -30,8 +33,10 @@ use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 /**
  * This class uploads files.
  */
-class Upload implements MiddlewareInterface
+class Upload implements MiddlewareInterface, LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     /**
      * the extension key
      */
@@ -89,26 +94,59 @@ class Upload implements MiddlewareInterface
                 'status' => 'ok',
                 'url' => '/' . $this->filepath
             ]);
-        } catch (AuthenticationException $exception) {
-            return $this->getResponse($this->getErrorResponseContent($exception), 403);
-        } catch (InvalidArgumentException $exception) {
-            return $this->getResponse($this->getErrorResponseContent($exception), 410);
-        } catch (Exception $exception) {
-            return $this->getResponse($this->getErrorResponseContent($exception), 404);
+        } catch (Throwable $exception) {
+            if (!$this->isClientError($exception)) {
+                $this->logger?->error('Upload failed: ' . $exception->getMessage(), ['exception' => $exception]);
+            }
+            return $this->getResponse($this->getErrorResponseContent($exception), $this->getStatusCode($exception));
         }
+    }
+
+    /**
+     * Map an exception to the HTTP status code of the error response.
+     */
+    protected function getStatusCode(Throwable $exception): int
+    {
+        return match (true) {
+            $exception instanceof AuthenticationException => 403,
+            $exception instanceof InvalidArgument\InvalidFileExtensionException,
+            $exception instanceof InvalidArgument\InvalidMimeTypeException => 415,
+            $exception instanceof InvalidArgument\InvalidConfigurationException,
+            $exception instanceof InvalidArgument\InvalidUploadDirectoryException => 500,
+            $exception instanceof InvalidArgumentException => 400,
+            default => 500,
+        };
+    }
+
+    /**
+     * Client errors are expected (invalid upload, missing login); everything else is a server error.
+     */
+    protected function isClientError(Throwable $exception): bool
+    {
+        return $this->getStatusCode($exception) < 500;
     }
 
     /**
      * Get JSON payload for error responses and optionally add message to session.
      */
-    protected function getErrorResponseContent(Exception $exception, bool $storeInSession = true): array
+    protected function getErrorResponseContent(Throwable $exception, bool $storeInSession = true): array
     {
-        $className = str_replace('Exception', '', get_class($exception));
-        $classNameShort = substr($className, strrpos($className, '\\') + 1);
-        $key = GeneralUtility::camelCaseToLowerCaseUnderscored($classNameShort);
+        $isOwnException = $exception instanceof InvalidArgumentException || $exception instanceof AuthenticationException;
+        if ($isOwnException) {
+            $className = str_replace('Exception', '', get_class($exception));
+            $classNameShort = substr($className, strrpos($className, '\\') + 1);
+            $key = GeneralUtility::camelCaseToLowerCaseUnderscored($classNameShort);
+            $message = $exception->getMessage();
+            $code = $exception->getCode();
+        } else {
+            // Do not expose details of foreign exceptions (paths, internals) to the client; they are logged instead
+            $key = 'internal_error';
+            $message = 'Internal error during upload.';
+            $code = 0;
+        }
 
         $data = [
-            'message' => $exception->getMessage(),
+            'message' => $message,
             'messageKey' => $key,
             'messageArguments' => [
                 'filename' => empty($_FILES) ? null : $this->getFileName(),
@@ -121,7 +159,7 @@ class Upload implements MiddlewareInterface
 
         return [
             'error' => array_merge($data, [
-                'code' => $exception->getCode(),
+                'code' => $code,
             ]),
             'id' => '',
         ];
@@ -357,7 +395,7 @@ class Upload implements MiddlewareInterface
 
         // Open temp file
         if (!$out = @fopen(sprintf('%s.part', $filePath), $chunks !== 0 ? 'ab' : 'wb')) {
-            throw new InvalidArgumentException('Failed to open output stream.', 102);
+            throw new InvalidArgument\InvalidUploadDirectoryException('Failed to open output stream.', 102);
         }
 
         if (!empty($_FILES)) {
