@@ -82,28 +82,30 @@ class FileValidation
     }
 
     /**
+     * Whether allowed MIME types are known for the extension of the given file name (see MimeTypes::$mimeTypes).
+     */
+    public static function hasMimeTypeMapping(string $fileName): bool
+    {
+        return array_key_exists(strtolower(pathinfo($fileName, PATHINFO_EXTENSION)), MimeTypes::$mimeTypes);
+    }
+
+    /**
      * Checks that the MIME type of the file content matches the file extension.
+     *
+     * Fails closed: files with an extension without MIME type mapping are never valid.
      *
      * @param string $filePath Path of the file to check (e.g. the PHP upload temp file)
      * @param string|null $fileName File name to take the extension from (defaults to $filePath)
      */
     public static function checkMimeType(string $filePath, ?string $fileName = null): bool
     {
-        $flag = false;
         $extension = strtolower(pathinfo($fileName ?? $filePath, PATHINFO_EXTENSION));
-
-        if (array_key_exists($extension, MimeTypes::$mimeTypes)) {
-            $mimeType = explode(';', self::getMimeType($filePath));
-
-            // Check if mime type fits the given file extension
-            if (in_array($mimeType[0], MimeTypes::$mimeTypes[$extension])) {
-                $flag = true;
-            }
-        } else {
-            // Fallback for unusual file types
-            $flag = true;
+        if (!array_key_exists($extension, MimeTypes::$mimeTypes)) {
+            return false;
         }
 
-        return $flag;
+        $mimeType = strtolower(trim(explode(';', self::getMimeType($filePath))[0]));
+
+        return in_array($mimeType, MimeTypes::$mimeTypes[$extension], true);
     }
 }

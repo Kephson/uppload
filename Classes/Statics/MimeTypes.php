@@ -131,6 +131,7 @@ class MimeTypes
         'vob' => ['video/x-mpg'],
         'wav' => ['audio/x-wav'],
         'webm' => ['video/webm'],
+        'webp' => ['image/webp'],
         'wrl' => ['model/vrml', 'x-world/x-vrml'],
         'xla' => ['application/msexcel', 'application/vnd.ms-excel'],
         'xlt' => ['application/msexcel', 'application/vnd.ms-excel'],

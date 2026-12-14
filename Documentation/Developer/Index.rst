@@ -67,7 +67,8 @@ Error response
             -   MIME type does not match the file extension
         *   -   ``invalid_configuration``
             -   500
-            -   Invalid extension configuration
+            -   Invalid extension configuration, for example an allowed file
+                extension without known MIME types
         *   -   ``invalid_upload_directory``
             -   500
             -   Storage missing, not public or not local; upload folder can not

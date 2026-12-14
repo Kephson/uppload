@@ -411,6 +411,15 @@ class Upload implements MiddlewareInterface, LoggerAwareInterface
             return;
         }
 
+        // An allowed extension without MIME type mapping is a configuration error (fail closed, logged as server error)
+        if (!FileValidation::hasMimeTypeMapping($this->getFileName())) {
+            throw new InvalidArgument\InvalidConfigurationException(
+                'No MIME type known for the file extension of "' . $this->getFileName()
+                . '". Remove the extension from "file_extensions" or add it to MimeTypes::$mimeTypes.',
+                2244399628
+            );
+        }
+
         [$temporaryPath, $isCopy] = $this->getTemporaryFilePath();
         try {
             // The temporary file has no file extension, so the extension is taken from the client file name

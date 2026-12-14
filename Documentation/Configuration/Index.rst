@@ -67,6 +67,13 @@ apply to all sites of the installation.
     extensions are rejected. File extensions TYPO3 forbids in general (for
     example ``php``) are always rejected.
 
+    With :confval:`check_mime <uppload-check-mime>` enabled, every extension
+    needs a list of allowed MIME types in
+    :php:`EHAERER\Uppload\Statics\MimeTypes::$mimeTypes`. Uploads of files
+    with an extension without such a list are rejected, and the error is
+    written to the TYPO3 log. Image extensions like ``jpg``, ``png``, ``gif``
+    and ``webp`` are included.
+
     The upload dialog only offers PNG and JPEG images. Other image types need
     a change of the JavaScript, see :ref:`developer-javascript`.
 
@@ -75,8 +82,10 @@ apply to all sites of the installation.
     :type: boolean
     :default: 1
 
-    Check that the MIME type of the uploaded file matches its file extension.
-    Files that do not match are deleted and rejected. Keep it enabled.
+    Check that the MIME type of the uploaded file matches its file extension,
+    before the file is stored. Files that do not match are rejected. Files
+    with an extension without known MIME types are always rejected. Keep it
+    enabled.
 
 ..  confval:: obscure_dir
     :name: uppload-obscure-dir
