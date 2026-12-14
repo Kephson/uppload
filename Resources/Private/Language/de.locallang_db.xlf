@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.0">
+	<file source-language="en" target-language="de" datatype="plaintext" original="messages" date="2026-12-14T12:00:00Z" product-name="uppload">
+		<header/>
+		<body>
+			<trans-unit id="tx_powermail_domain_model_field.type.imageUpload.description" xml:space="preserve">
+				<source>Image upload: by default only logged-in frontend users can upload images (extension setting "Frontend user required"). Place this form on an access-restricted page or adjust the setting in Admin Tools > Settings > Extension Configuration > uppload. Anonymous visitors otherwise get an error message when uploading.</source>
+				<target>Bild-Upload: Standardmäßig können nur eingeloggte Frontend-Benutzer Bilder hochladen (Extension-Einstellung „Frontend user required“). Das Formular auf einer zugriffsgeschützten Seite platzieren oder die Einstellung unter Admin Tools > Settings > Extension Configuration > uppload anpassen. Anonyme Besucher erhalten sonst beim Hochladen eine Fehlermeldung.</target>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

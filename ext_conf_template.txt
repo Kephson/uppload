@@ -1,4 +1,4 @@
-# cat=uppload; type=boolean; label=Frontend user required
+# cat=uppload; type=boolean; label=Frontend user required: Only logged-in frontend users may upload files (default, recommended). Disabling allows anonymous uploads into a public folder.
 frontend_user_required = 1
 # cat=uppload; type=string; label=Default upload path
 upload_path = 1:form_uploads

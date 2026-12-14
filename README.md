@@ -28,7 +28,15 @@ Download and install the [extension][2] with the extension manager module.
 
 ### 2.2 Minimal setup
 
-1) Just install the extension and you are done
+1) Install the extension.
+2) Include the TypoScript, either
+   * by adding the site set **"Uppload image upload for Powermail"** (`ehaerer/uppload`) to your site configuration (recommended for TYPO3 13), or
+   * by including the static template **"Uppload image upload for Powermail"** in your TypoScript template record.
+3) Create the upload folder configured in the extension settings (default: `form_uploads` in the default storage `fileadmin/`, i.e. `1:form_uploads`).
+4) Add a field of type **"Image upload"** to your Powermail form.
+5) **Frontend login:** by default only logged-in frontend users can upload images (see setting `frontend_user_required` below).
+   Place the form on an access-restricted page or disable the setting if anonymous visitors must be able to upload.
+   Editors see this hint in the backend below the field type when they add an "Image upload" field.
 
 ## 3 Report issues
 
@@ -38,8 +46,16 @@ Please report issue directly in the [issue tracker in the Github repository][3].
 
 ### 4.1 Settings in extension configuration
 
-* **protected_info_uid** - Set the page uid of a page with information why the user has no access to the page, also after login
-* **login_page_uid** - Set the page uid of the login page
+Admin Tools > Settings > Extension Configuration > uppload
+
+| Setting | Default | Description |
+|---|---|---|
+| `frontend_user_required` | `1` | Only logged-in frontend users may upload files. Anonymous uploads are rejected with HTTP 403 and an error message in the upload dialog. Disabling it allows anyone to upload files into a public folder – only do this if you really need anonymous uploads. |
+| `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`). The folder must exist. |
+| `save_session` | `1` | Store uploaded file paths and error messages in the frontend user session. |
+| `file_extensions` | `jpg,png,jpeg` | Comma-separated list of allowed file extensions. |
+| `check_mime` | `1` | Check that the MIME type of an uploaded file matches its extension. |
+| `obscure_dir` | `0` | Store every upload in a random subfolder. |
 
 ### 4.2 Changelog
 
