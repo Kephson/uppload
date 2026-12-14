@@ -32,6 +32,39 @@ const getErrorKey = (json) => {
 };
 
 /**
+ * File extensions matching the image types uppload creates (canvas output), first one is used for renaming.
+ */
+const EXTENSIONS_BY_MIME_TYPE = {
+  'image/jpeg': ['jpg', 'jpeg', 'jpe'],
+  'image/png': ['png'],
+  'image/webp': ['webp'],
+};
+
+/**
+ * File name with an extension matching the actual content type.
+ *
+ * uppload re-encodes images before the upload (effects like Rotate create PNG, the compression creates JPEG
+ * for images without transparency) but keeps the original file name, e.g. "photo.png" with JPEG content.
+ * The middleware checks that the MIME type matches the extension, so the extension is adjusted here.
+ */
+export const getUploadFileName = (file) => {
+  const name = file && typeof file.name === 'string' && file.name !== '' ? file.name : 'image';
+  const extensions = EXTENSIONS_BY_MIME_TYPE[file && file.type];
+  if (!extensions) {
+    return name;
+  }
+
+  const match = name.match(/^(.*)\.([^./\\]+)$/);
+  const baseName = match ? match[1] : name;
+  const extension = match ? match[2].toLowerCase() : '';
+  if (extensions.includes(extension)) {
+    return name;
+  }
+
+  return `${baseName || 'image'}.${extensions[0]}`;
+};
+
+/**
  * Uploader for the EXT:uppload middleware.
  *
  * Unlike uppload's `xhrUploader`, it rejects on HTTP errors and invalid
@@ -40,7 +73,7 @@ const getErrorKey = (json) => {
  */
 export const typo3Uploader = ({endpoint, fileKeyName = 'file'}) => (file, updateProgress) => new Promise((resolve, reject) => {
   const formData = new FormData();
-  formData.append(fileKeyName, file);
+  formData.append(fileKeyName, file, getUploadFileName(file));
 
   const xhr = new XMLHttpRequest();
   xhr.open('POST', endpoint, true);

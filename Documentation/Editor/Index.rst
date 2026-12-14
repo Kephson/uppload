@@ -51,6 +51,10 @@ for example ``/fileadmin/form_uploads/image.png``. The URL appears in the
 mails, in the Powermail backend module and in exports. The image itself is not
 attached to the mails.
 
+The upload dialog stores edited images as JPEG, images with transparent areas
+as PNG. The file extension of the URL can therefore differ from the selected
+file, for example ``photo.jpg`` for a selected ``photo.png``.
+
 ..  note::
 
     Uploaded images stay in the upload folder. They are not deleted when a

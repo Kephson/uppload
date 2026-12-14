@@ -181,6 +181,14 @@ upload error; the message text of the server is never shown. New error keys
 must be added to ``SERVER_ERROR_KEYS`` and to all language files in
 :file:`Resources/Private/I18n/`.
 
+uppload re-encodes the image before the upload (the effects create PNG, the
+compression creates JPEG for images without transparency) but keeps the
+original file name. The uploader therefore sends the file with an extension
+matching its content type (``getUploadFileName()``, for example
+``photo.png`` with JPEG content as ``photo.jpg``), so that the MIME check of
+the middleware passes. ``jpg`` and ``png`` must both be allowed in
+:confval:`file_extensions <uppload-file-extensions>`.
+
 The file types offered in the upload dialog are set in the option
 ``mimeTypes`` of the ``Local`` service in :file:`simple.js` and
 :file:`simple_de.js`.
