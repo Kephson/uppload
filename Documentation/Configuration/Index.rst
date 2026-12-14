@@ -1,0 +1,163 @@
+..  _configuration:
+
+=============
+Configuration
+=============
+
+..  _configuration-extension:
+
+Extension settings
+==================
+
+The settings are made in
+:guilabel:`Admin Tools > Settings > Extension Configuration > uppload`. They
+apply to all sites of the installation.
+
+..  confval-menu::
+    :name: uppload-settings
+    :display: table
+    :type:
+    :default:
+
+..  confval:: frontend_user_required
+    :name: uppload-frontend-user-required
+    :type: boolean
+    :default: 1
+
+    Only logged-in frontend users may upload images. Uploads of visitors who
+    are not logged in are rejected (HTTP 403), and the form shows a login hint
+    instead of the upload button.
+
+    Disable it only if anonymous visitors must be able to upload images. Then
+    anyone can store files in the public upload folder, see
+    :ref:`administration-security`.
+
+..  confval:: upload_path
+    :name: uppload-upload-path
+    :type: string
+    :default: 1:form_uploads
+
+    Target folder as combined identifier ``<storage uid>:<folder>``. The folder
+    must exist in a public local storage. The default is the folder
+    :file:`form_uploads` in the storage with the uid 1, usually
+    :file:`fileadmin/form_uploads/`.
+
+..  confval:: save_session
+    :name: uppload-save-session
+    :type: boolean
+    :default: 1
+
+    Store the URLs of uploaded images and upload error messages in the
+    frontend user session.
+
+    The setting is required for the check on form submit: the value of an
+    image upload field must be the URL of an image uploaded in the same
+    session. If the setting is disabled, the check is skipped and any URL can
+    be submitted.
+
+..  confval:: file_extensions
+    :name: uppload-file-extensions
+    :type: string
+    :default: jpg,png,jpeg
+
+    Comma-separated list of allowed file extensions. Files with other
+    extensions are rejected. File extensions TYPO3 forbids in general (for
+    example ``php``) are always rejected.
+
+    The upload dialog only offers PNG and JPEG images. Other image types need
+    a change of the JavaScript, see :ref:`developer-javascript`.
+
+..  confval:: check_mime
+    :name: uppload-check-mime
+    :type: boolean
+    :default: 1
+
+    Check that the MIME type of the uploaded file matches its file extension.
+    Files that do not match are deleted and rejected. Keep it enabled.
+
+..  confval:: obscure_dir
+    :name: uppload-obscure-dir
+    :type: boolean
+    :default: 0
+
+    Store every image in its own subfolder with a random name of 20
+    characters, for example
+    :file:`fileadmin/form_uploads/Nhok4I8Be3FVZj4lpcKa/image.png`. This makes
+    the URLs of uploaded images hard to guess.
+
+..  _configuration-typoscript:
+
+TypoScript
+==========
+
+The site set and the static template add one partial root path to Powermail:
+
+..  code-block:: typoscript
+    :caption: EXT:uppload/Configuration/TypoScript/setup.typoscript
+
+    plugin.tx_powermail {
+      view {
+        partialRootPaths {
+          143 = EXT:uppload/Resources/Private/Partials/Powermail/
+        }
+      }
+    }
+
+To change the markup of the field, copy the partial
+:file:`EXT:uppload/Resources/Private/Partials/Powermail/Form/Field/ImageUpload.html`
+to your site package and add its partial path with a higher key, for example
+``200``.
+
+The partial contains the limits of the upload dialog: the maximum image size
+of 2000 × 2000 pixels (``data-maxwidth``, ``data-maxheight``) and the maximum
+file size of 10 MB (``data-max-file-size``). These limits are only checked in
+the browser. On the server, the upload size is limited by the PHP settings
+``upload_max_filesize`` and ``post_max_size`` and by
+:php:`$GLOBALS['TYPO3_CONF_VARS']['BE']['maxFileSize']`.
+
+..  _configuration-tsconfig:
+
+Page TSconfig
+=============
+
+The field type is added to the Powermail field types with page TSconfig. It is
+loaded automatically for all pages:
+
+..  code-block:: typoscript
+    :caption: EXT:uppload/Configuration/TsConfig/Page/Page.tsconfig
+
+    tx_powermail.flexForm.type.addFieldOptions.imageUpload = LLL:EXT:uppload/Resources/Private/Language/locallang.xlf:image_upload_field.title
+    tx_powermail.flexForm.type.addFieldOptions.imageUpload.dataType = 0
+    tx_powermail.flexForm.type.addFieldOptions.imageUpload.export = 1
+
+To hide the field type on some pages, remove the option in the page TSconfig
+of these pages:
+
+..  code-block:: typoscript
+
+    tx_powermail.flexForm.type.addFieldOptions.imageUpload >
+
+..  _configuration-languages:
+
+Languages
+=========
+
+The texts of the upload dialog are part of the JavaScript files. The
+extension contains an English and a German version. The version is selected by
+the language of the site:
+
+*   German site languages (``de``, ``de-AT``, ``de-CH``, …) load the German
+    version,
+*   all other languages load the English version.
+
+The labels of the field (button, login hint) and the validation message on
+form submit are translated with language files and can be overridden with
+:php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']`:
+
+*   :file:`EXT:uppload/Resources/Private/Language/locallang.xlf`
+*   :file:`EXT:uppload/Resources/Private/Language/Overrides/powermail_locallang.xlf`
+    (label ``validationerror_uppload_invalid_file``, added to the Powermail
+    language file)
+
+Further languages of the upload dialog need a new JavaScript build, see
+:ref:`developer-javascript-languages`.

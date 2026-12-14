@@ -1,0 +1,168 @@
+..  _developer:
+
+==============
+For developers
+==============
+
+..  _developer-endpoint:
+
+Upload endpoint
+===============
+
+The upload is handled by the PSR-15 middleware
+:php:`EHAERER\Uppload\Middleware\Upload` in the frontend middleware stack
+(after ``typo3/cms-frontend/authentication``, before
+``typo3/cms-frontend/site-resolver``). It handles requests with the parameter
+``uppload=1`` in the query string or the body. All other requests are passed
+on.
+
+Request
+    :http:`POST /?uppload=1` as ``multipart/form-data`` with the image in the
+    field ``file``. Other methods are answered with HTTP 405.
+
+Successful response
+    ..  code-block:: json
+
+        {
+            "jsonrpc": "2.0",
+            "status": "ok",
+            "url": "/fileadmin/form_uploads/image.png"
+        }
+
+Error response
+    ..  code-block:: json
+
+        {
+            "jsonrpc": "2.0",
+            "error": {
+                "message": "File extension is not allowed.",
+                "messageKey": "invalid_file_extension",
+                "messageArguments": {
+                    "filename": "image.gif"
+                },
+                "code": 8599316582
+            },
+            "id": ""
+        }
+
+    ..  list-table::
+        :header-rows: 1
+
+        *   -   ``messageKey``
+            -   HTTP status
+            -   Reason
+        *   -   ``authentication``
+            -   403
+            -   No frontend user logged in, but login is required
+        *   -   ``invalid_argument``
+            -   400 / 405
+            -   No file, PHP upload error, file too large, wrong HTTP method
+        *   -   ``invalid_file_extension``
+            -   415
+            -   File extension not allowed
+        *   -   ``invalid_mime_type``
+            -   415
+            -   MIME type does not match the file extension
+        *   -   ``invalid_configuration``
+            -   500
+            -   Invalid extension configuration
+        *   -   ``invalid_upload_directory``
+            -   500
+            -   Upload folder missing, not public or not in a local storage
+        *   -   ``internal_error``
+            -   500
+            -   Unexpected error; details are only written to the TYPO3 log
+
+File names are reduced to the characters ``a-z``, ``A-Z``, ``0-9``, ``_`` and
+``.``. If a file with the same name exists, a unique prefix is added.
+
+..  _developer-session:
+
+Session data
+============
+
+If :confval:`save_session <uppload-save-session>` is enabled, the middleware
+stores the following lists in the frontend user session (the last 50 entries
+each):
+
+``uppload_files``
+    URLs of the uploaded images (same value as in the response).
+
+``uppload_messages``
+    Error messages of failed uploads.
+
+The class :php:`EHAERER\Uppload\Session\UploadSession` reads and cleans up
+these lists.
+
+..  _developer-events:
+
+Powermail event listeners
+=========================
+
+:php:`EHAERER\Uppload\EventListener\ValidateImageUploadFields`
+    Listens to :php:`In2code\Powermail\Events\CustomValidatorEvent`. Checks
+    every non-empty field of the type ``imageUpload`` against the session list
+    ``uppload_files`` and adds the validation error
+    ``uppload_invalid_file``.
+
+:php:`EHAERER\Uppload\EventListener\CleanupUploadSession`
+    Listens to
+    :php:`In2code\Powermail\Events\FormControllerCreateActionAfterSubmitViewEvent`.
+    Removes the submitted URLs from ``uppload_files`` and clears
+    ``uppload_messages`` after a successful submit.
+
+..  _developer-viewhelper:
+
+ViewHelper
+==========
+
+The partial uses the ViewHelper ``uppload:uploadAllowed`` to decide whether
+the upload widget or the login hint is shown:
+
+..  code-block:: html
+
+    {namespace uppload=EHAERER\Uppload\ViewHelpers}
+
+    <f:if condition="{uppload:uploadAllowed()}">
+        <f:then>Upload widget</f:then>
+        <f:else>Login hint</f:else>
+    </f:if>
+
+..  _developer-javascript:
+
+JavaScript and CSS
+==================
+
+The sources are in :file:`Resources/Private/JavaScript/`,
+:file:`Resources/Private/I18n/` and :file:`Resources/Private/Stylesheet/`. They
+are built with webpack into :file:`Resources/Public/Uppload/`. The built files
+are part of the repository.
+
+..  code-block:: bash
+
+    npm install
+    npm run build
+
+:file:`Resources/Private/JavaScript/uploader.js` contains the uploader for the
+middleware. It maps the ``messageKey`` of error responses to the translation
+key ``errors.uppload_<messageKey>``. Unknown keys are shown as the generic
+upload error; the message text of the server is never shown. New error keys
+must be added to ``SERVER_ERROR_KEYS`` and to all language files in
+:file:`Resources/Private/I18n/`.
+
+The file types offered in the upload dialog are set in the option
+``mimeTypes`` of the ``Local`` service in :file:`simple.js` and
+:file:`simple_de.js`.
+
+..  _developer-javascript-languages:
+
+Add a language to the upload dialog
+-----------------------------------
+
+#.  Copy :file:`Resources/Private/I18n/en_master.js` and translate it.
+#.  Copy :file:`Resources/Private/JavaScript/simple.js` to a new entry file,
+    for example :file:`simple_fr.js`, and import the new language object.
+#.  Add the entry to :file:`webpack.config.js` and run ``npm run build``.
+#.  Add the language file :file:`fr.locallang.xlf` with the label
+    ``javascript_bundle`` and the target ``simple_fr``. The partial loads the
+    bundle named in this label.

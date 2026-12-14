@@ -1,0 +1,82 @@
+..  _installation:
+
+============
+Installation
+============
+
+..  _installation-composer:
+
+Install the extension
+=====================
+
+Install the extension with Composer (recommended):
+
+..  code-block:: bash
+
+    composer require ehaerer/uppload
+
+In a legacy installation without Composer, download the extension from the
+`TYPO3 Extension Repository <https://extensions.typo3.org/extension/uppload>`__
+and activate it in :guilabel:`Admin Tools > Extensions`.
+
+Powermail is installed as a dependency. Set up Powermail as described in the
+`Powermail documentation <https://docs.typo3.org/p/in2code/powermail/main/en-us/>`__.
+
+..  _installation-typoscript:
+
+Include the TypoScript
+======================
+
+The extension adds a Fluid partial path to the Powermail TypoScript. Include it
+in one of two ways:
+
+Site set (recommended)
+    Add the site set :guilabel:`Uppload image upload for Powermail`
+    (``ehaerer/uppload``) to the site configuration in
+    :guilabel:`Site Management > Sites`, or add it to the
+    :file:`config/sites/<identifier>/config.yaml`:
+
+    ..  code-block:: yaml
+        :caption: config/sites/my-site/config.yaml
+
+        dependencies:
+          - in2code/powermail-main
+          - ehaerer/uppload
+
+    Add the set after the Powermail set, so that its TypoScript is loaded
+    after the Powermail TypoScript.
+
+Static template
+    In sites without site sets, include the static template
+    :guilabel:`Uppload image upload for Powermail` in the TypoScript record
+    of the root page, after the Powermail static templates.
+
+The new field type is added to Powermail with page TSconfig. The page TSconfig
+is loaded automatically for all pages, no action is needed.
+
+..  _installation-folder:
+
+Create the upload folder
+========================
+
+Create the upload folder in the file list module. The default is the folder
+:file:`form_uploads` in the storage with the uid 1, usually
+:file:`fileadmin/form_uploads/`. Another folder can be configured in the
+:ref:`extension settings <configuration-extension>`.
+
+The folder must be in a **public local** storage. Otherwise every upload fails
+with the message that the upload directory is not available.
+
+..  _installation-login:
+
+Decide about the frontend login
+===============================
+
+By default only **logged-in frontend users** can upload images. Visitors who
+are not logged in see the hint "Please log in to upload an image." instead of
+the upload button.
+
+*   Put forms with an image upload field on access-restricted pages, or
+*   disable the setting :confval:`frontend_user_required <uppload-frontend-user-required>` if anonymous
+    visitors must be able to upload images. Read
+    :ref:`administration-security` first.
