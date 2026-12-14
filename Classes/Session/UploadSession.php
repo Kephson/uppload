@@ -11,16 +11,43 @@ namespace EHAERER\Uppload\Session;
  * LICENSE.txt file that was distributed with this source code.
  */
 
-use EHAERER\Uppload\Middleware\Upload;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 
 /**
- * Read and clean up the upload data the middleware stores in the frontend user session.
+ * Upload data in the frontend user session: URLs of uploaded files (checked on form submit) and error messages.
  */
 final class UploadSession
 {
+    /**
+     * Session key of the list of uploaded file URLs (same values as returned to the client)
+     */
+    public const KEY_FILES = 'uppload_files';
+
+    /**
+     * Session key of the list of error messages
+     */
+    public const KEY_MESSAGES = 'uppload_messages';
+
+    /**
+     * Maximum number of entries kept per session list (oldest entries are dropped)
+     */
+    public const MAX_ENTRIES = 50;
+
     public function __construct(private readonly FrontendUserAuthentication $frontendUser)
     {
+    }
+
+    public function addUploadedFileUrl(string $url): void
+    {
+        $this->append(self::KEY_FILES, $url);
+    }
+
+    /**
+     * @param array{message: string, messageKey: string, messageArguments: array} $message
+     */
+    public function addMessage(array $message): void
+    {
+        $this->append(self::KEY_MESSAGES, $message);
     }
 
     /**
@@ -30,7 +57,7 @@ final class UploadSession
      */
     public function getUploadedFileUrls(): array
     {
-        $files = $this->frontendUser->getSessionData(Upload::SESSION_KEY_PREFIX . Upload::SESSION_KEY_FILES);
+        $files = $this->frontendUser->getSessionData(self::KEY_FILES);
 
         return is_array($files) ? array_values(array_filter($files, 'is_string')) : [];
     }
@@ -51,7 +78,7 @@ final class UploadSession
         $remaining = array_values(array_diff($files, $urls));
         if ($remaining !== $files) {
             $this->frontendUser->setAndSaveSessionData(
-                Upload::SESSION_KEY_PREFIX . Upload::SESSION_KEY_FILES,
+                self::KEY_FILES,
                 $remaining === [] ? null : $remaining
             );
         }
@@ -59,9 +86,22 @@ final class UploadSession
 
     public function clearMessages(): void
     {
-        $key = Upload::SESSION_KEY_PREFIX . Upload::SESSION_KEY_MESSAGES;
-        if ($this->frontendUser->getSessionData($key) !== null) {
-            $this->frontendUser->setAndSaveSessionData($key, null);
+        if ($this->frontendUser->getSessionData(self::KEY_MESSAGES) !== null) {
+            $this->frontendUser->setAndSaveSessionData(self::KEY_MESSAGES, null);
         }
+    }
+
+    /**
+     * Append an entry to a session list, keeping only the last MAX_ENTRIES entries.
+     */
+    private function append(string $key, mixed $entry): void
+    {
+        $entries = $this->frontendUser->getSessionData($key);
+        if (!is_array($entries)) {
+            $entries = [];
+        }
+        $entries[] = $entry;
+
+        $this->frontendUser->setAndSaveSessionData($key, array_slice($entries, -self::MAX_ENTRIES));
     }
 }

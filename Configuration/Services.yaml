@@ -11,12 +11,9 @@ services:
       - '../Classes/Exception/*'
       - '../Classes/Statics/*'
       - '../Classes/Session/*'
+      - '../Classes/Service/UploadRequest.php'
       - '../Classes/Utility/Filesystem.php'
       - '../Classes/EventListener/*Trait.php'
-
-  # The middleware keeps the state of the current upload request in properties: new instance per request
-  EHAERER\Uppload\Middleware\Upload:
-    shared: false
 
   cache.uppload_ratelimiter:
     class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface

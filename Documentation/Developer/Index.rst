@@ -139,8 +139,8 @@ each):
 ``uppload_messages``
     Error messages of failed uploads.
 
-The class :php:`EHAERER\Uppload\Session\UploadSession` reads and cleans up
-these lists.
+The class :php:`EHAERER\Uppload\Session\UploadSession` reads and changes
+these lists (constants ``KEY_FILES``, ``KEY_MESSAGES``, ``MAX_ENTRIES``).
 
 ..  _developer-events:
 
@@ -181,8 +181,18 @@ All classes with dependencies are services (constructor injection, see
 :php:`EHAERER\Uppload\Utility\UploadFolder`
     ``get($combinedIdentifier, $create)`` resolves the upload folder.
 
-The middleware :php:`EHAERER\Uppload\Middleware\Upload` is not shared: the
-container creates a new instance for every request.
+:php:`EHAERER\Uppload\Service\UploadService`
+    ``upload($uploadRequest)`` checks and stores an upload and returns its URL,
+    ``createToken($uploadRequest)`` creates an upload token. Problems are
+    reported with exceptions of :php:`EHAERER\Uppload\Exception`. The request
+    data is passed as :php:`EHAERER\Uppload\Service\UploadRequest`
+    (``UploadRequest::fromServerRequest($request)``).
+
+:php:`EHAERER\Uppload\Session\UploadSession`
+    Reads and changes the session data (see :ref:`developer-session`).
+
+The middleware :php:`EHAERER\Uppload\Middleware\Upload` only routes the
+requests to the service and creates the JSON responses.
 
 Cleanup command
 ===============

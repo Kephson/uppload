@@ -71,6 +71,36 @@ final class ExtensionSettings
     }
 
     /**
+     * Allowed file extensions (CSV, default "jpg,png,jpeg").
+     */
+    public function getFileExtensions(): string
+    {
+        $settings = $this->getAll();
+
+        return trim((string)($settings['file_extensions'] ?? '')) ?: 'jpg,png,jpeg';
+    }
+
+    /**
+     * Whether the MIME type of the file content must match the file extension. Defaults to true if the setting is missing.
+     */
+    public function isMimeCheckEnabled(): bool
+    {
+        $settings = $this->getAll();
+
+        return (bool)($settings['check_mime'] ?? true);
+    }
+
+    /**
+     * Whether every upload is stored in a new random subfolder. Defaults to false.
+     */
+    public function isObscureDirEnabled(): bool
+    {
+        $settings = $this->getAll();
+
+        return (bool)($settings['obscure_dir'] ?? false);
+    }
+
+    /**
      * Maximum file size in bytes (setting "max_file_size" in KB). 0 = no own limit.
      */
     public function getMaxFileSize(): int
