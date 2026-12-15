@@ -12,14 +12,15 @@
              data-pic="#uppload-pic-{field.uid}" data-btn="#uppload-btn-{field.uid}" data-input="#powermail_field_{field.uid}"
              data-lang="{f:translate(key: 'dialog_language', extensionName: 'uppload', default: 'en')}" data-endpoint="{uppload:uploadUrl()}" data-token="{uppload:uploadToken()}" data-maxwidth="{limits.maxWidth}" data-maxheight="{limits.maxHeight}" data-max-file-size="{limits.maxFileSize}"
              data-mime-types="{limits.mimeTypes}" data-output-mime-type="{limits.outputMimeType}">
-            <f:render partial="Form/FieldLabel" arguments="{_all}" />
+            <f:render section="Label" arguments="{field: field, settings: settings, for: 'uppload-btn-{field.uid}'}" />
 
             <div class="{settings.styles.framework.fieldWrappingClasses}">
                 <div class="image-container">
                     <f:image id="uppload-pic-{field.uid}" alt="{f:translate(key: 'image_preview.alt', extensionName: 'uppload')}" class="uppload-pic" src="EXT:uppload/Resources/Public/Image/InitialImage.svg" />
                 </div>
                 <br/><br/>
-                <button type="button" class="btn btn-secondary uppload-btn" id="uppload-btn-{field.uid}"><f:translate key="select-image" extensionName="uppload" /></button>
+                <f:comment>Accessible name "<label> <button text>", e.g. "Image Select image" (missing label id is ignored)</f:comment>
+                <button type="button" class="btn btn-secondary uppload-btn" id="uppload-btn-{field.uid}" aria-labelledby="uppload-label-{field.uid} uppload-btn-text-{field.uid}"><span id="uppload-btn-text-{field.uid}"><f:translate key="select-image" extensionName="uppload" /></span></button>
                 <f:render section="HiddenField" arguments="{_all}" />
             </div>
         </div>
@@ -27,7 +28,7 @@
     <f:else>
         <f:comment>Login required (extension setting "frontend_user_required") and no frontend user logged in: no upload widget</f:comment>
         <div class="powermail_uppload_login_required powermail_fieldwrap powermail_fieldwrap_type_input powermail_fieldwrap_{field.marker} {field.css} {settings.styles.framework.fieldAndLabelWrappingClasses}">
-            <f:render partial="Form/FieldLabel" arguments="{_all}" />
+            <f:render section="Label" arguments="{field: field, settings: settings}" />
 
             <div class="{settings.styles.framework.fieldWrappingClasses}">
                 <p class="uppload-login-required"><f:translate key="login_required" extensionName="uppload" /></p>
@@ -36,6 +37,29 @@
         </div>
     </f:else>
 </f:if>
+
+<f:section name="Label">
+    <f:comment>
+        Like Powermail's partial Form/FieldLabel, but "for" points to the upload button (Powermail uses
+        powermail_field_<marker>, which does not exist here); without upload widget the label has no control
+    </f:comment>
+    <f:if condition="{field.css} != 'nolabel'">
+        <f:if condition="{for}">
+            <f:then>
+                <label id="uppload-label-{field.uid}" for="{for}" class="{settings.styles.framework.labelClasses}" title="{field.description}">
+                    <f:render section="LabelText" arguments="{field: field}" />
+                </label>
+            </f:then>
+            <f:else>
+                <label id="uppload-label-{field.uid}" class="{settings.styles.framework.labelClasses}" title="{field.description}">
+                    <f:render section="LabelText" arguments="{field: field}" />
+                </label>
+            </f:else>
+        </f:if>
+    </f:if>
+</f:section>
+
+<f:section name="LabelText"><vh:string.escapeLabels>{field.title}</vh:string.escapeLabels><f:if condition="{field.mandatory}"><span class="mandatory" aria-hidden="true">*</span></f:if></f:section>
 
 <f:section name="HiddenField">
     <f:form.hidden

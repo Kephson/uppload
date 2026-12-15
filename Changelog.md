@@ -63,6 +63,8 @@ rewritten, so please read the breaking changes before updating.
 - Upload errors no longer write `undefined` into the form field.
 - Wrong machine translations in the German upload dialog (e.g. "Aufspritzen" for Unsplash).
 - The upload button no longer submits the form (already in 1.x since 2023-08-06).
+- Accessibility: the field label belongs to the upload button (it pointed to a missing element), the button is announced
+  as "<label> <button text>"; without upload widget (login required) the label has no `for` attribute.
 
 ### Security
 
