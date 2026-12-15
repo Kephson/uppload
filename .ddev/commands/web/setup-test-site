@@ -68,6 +68,7 @@ powermail_flexform='<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
 <sheet index="receiver"><language index="lDEF">
 <field index="settings.flexform.receiver.email"><value index="vDEF">receiver@example.com</value></field>
 <field index="settings.flexform.receiver.subject"><value index="vDEF">uppload test form</value></field>
+<field index="settings.flexform.receiver.body"><value index="vDEF">{powermail_all}</value></field>
 </language></sheet>
 <sheet index="thx"><language index="lDEF">
 <field index="settings.flexform.thx.body"><value index="vDEF">Thank you, the form was sent.</value></field>
