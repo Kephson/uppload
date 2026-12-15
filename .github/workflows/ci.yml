@@ -49,24 +49,28 @@ jobs:
         run: composer install --no-progress --prefer-dist
 
       - name: Check composer.json normalization
-        run: composer normalize --dry-run
+        run: composer ci:composer:normalize
 
       - name: Lint PHP files
-        run: find Classes Configuration Tests ext_*.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+        run: composer ci:php:lint
+
+      - name: Coding guidelines (php-cs-fixer)
+        run: composer ci:php:cgl
 
       - name: Rector (dry run)
-        run: .Build/bin/rector process --dry-run --no-progress-bar
+        run: composer ci:php:rector
 
       - name: Fractor (dry run)
-        run: .Build/bin/fractor process --dry-run --no-progress-bar
+        run: composer ci:php:fractor
+
+      - name: Static analysis (PHPStan)
+        run: composer ci:php:stan
 
       - name: Unit tests
-        run: .Build/bin/phpunit -c Build/phpunit/UnitTests.xml
+        run: composer ci:tests:unit
 
       - name: Functional tests
-        env:
-          typo3DatabaseDriver: pdo_sqlite
-        run: .Build/bin/phpunit -c Build/phpunit/FunctionalTests.xml
+        run: composer ci:tests:functional
 
   frontend:
     name: JavaScript build

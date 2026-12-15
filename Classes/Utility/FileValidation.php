@@ -12,9 +12,9 @@ namespace EHAERER\Uppload\Utility;
  */
 
 use EHAERER\Uppload\Exception\InvalidArgument\InvalidFileExtensionException;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Resource\Security\FileNameValidator;
 use EHAERER\Uppload\Statics\MimeTypes;
+use TYPO3\CMS\Core\Resource\Security\FileNameValidator;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * FileValidation.
@@ -51,9 +51,7 @@ final class FileValidation
         'image/png' => ['png'],
     ];
 
-    public function __construct(private readonly FileNameValidator $fileNameValidator)
-    {
-    }
+    public function __construct(private readonly FileNameValidator $fileNameValidator) {}
 
     /**
      * MIME types the upload dialog offers for selection: image types of the allowed file extensions

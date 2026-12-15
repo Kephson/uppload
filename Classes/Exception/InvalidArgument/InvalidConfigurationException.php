@@ -13,6 +13,4 @@ namespace EHAERER\Uppload\Exception\InvalidArgument;
 
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 
-final class InvalidConfigurationException extends InvalidArgumentException
-{
-}
+final class InvalidConfigurationException extends InvalidArgumentException {}

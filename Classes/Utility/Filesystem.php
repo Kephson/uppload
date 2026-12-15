@@ -12,7 +12,6 @@ namespace EHAERER\Uppload\Utility;
  */
 
 use EHAERER\Uppload\Exception\InvalidArgument\InvalidUploadDirectoryException;
-use Exception;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -58,7 +57,7 @@ final class Filesystem
     /**
      * Generate a random string of letters and digits (e.g. a folder name).
      *
-     * @throws Exception if no source of randomness is available
+     * @throws \Exception if no source of randomness is available
      */
     public static function getRandomDirName(int $length = 10): string
     {

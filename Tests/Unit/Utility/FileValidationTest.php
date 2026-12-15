@@ -42,6 +42,9 @@ final class FileValidationTest extends UnitTestCase
         parent::tearDown();
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function allowedFileNamesDataProvider(): array
     {
         return [
@@ -59,6 +62,9 @@ final class FileValidationTest extends UnitTestCase
         $this->subject->checkFileExtension($fileName, 'jpg, PNG');
     }
 
+    /**
+     * @return array<string, array{string, string, int}>
+     */
     public static function rejectedFileNamesDataProvider(): array
     {
         return [
@@ -124,6 +130,9 @@ final class FileValidationTest extends UnitTestCase
         self::assertSame('', $this->subject->getMimeType($this->temporaryDirectory . '/missing.png'));
     }
 
+    /**
+     * @return array<string, array{string, list<string>}>
+     */
     public static function selectableMimeTypesDataProvider(): array
     {
         return [
@@ -139,6 +148,9 @@ final class FileValidationTest extends UnitTestCase
         ];
     }
 
+    /**
+     * @param list<string> $expected
+     */
     #[Test]
     #[DataProvider('selectableMimeTypesDataProvider')]
     public function getSelectableMimeTypesReturnsBrowserReadableImageTypes(string $allowedExtensions, array $expected): void
@@ -146,6 +158,9 @@ final class FileValidationTest extends UnitTestCase
         self::assertSame($expected, $this->subject->getSelectableMimeTypes($allowedExtensions));
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
     public static function outputMimeTypeDataProvider(): array
     {
         return [

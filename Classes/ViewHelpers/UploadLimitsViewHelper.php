@@ -32,8 +32,7 @@ final class UploadLimitsViewHelper extends AbstractViewHelper
     public function __construct(
         private readonly ExtensionSettings $extensionSettings,
         private readonly FileValidation $fileValidation,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{maxFileSize: int, maxWidth: int, maxHeight: int, mimeTypes: string, outputMimeType: string}

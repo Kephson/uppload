@@ -42,24 +42,23 @@ Composer installs into `.Build/` (vendor, binaries and web root).
 
 ## Checks before a pull request
 
+All PHP checks and tests run with one command (`composer.json` normalization, PHP lint, coding guidelines with
+php-cs-fixer, Rector, Fractor, PHPStan, unit and functional tests):
+
 ```bash
-# PHP and configuration: both must report no changes
-ddev exec .Build/bin/rector process --dry-run
-ddev exec .Build/bin/fractor process --dry-run
-
-# composer.json must stay normalized
-ddev composer normalize --dry-run
-
-# documentation (docs.typo3.org format), output in Documentation-GENERATED-temp/ (not committed)
-docker run --rm --pull=never -v "$(pwd)":/project ghcr.io/typo3-documentation/render-guides:latest \
-    --config=Documentation --no-progress --fail-on-log
+ddev composer ci
 ```
 
-Run the tests (functional tests use SQLite here, any database supported by `typo3/testing-framework` works):
+Single checks: `ddev composer run-script --list` shows all `ci:*` scripts. Coding guideline and Rector findings can be
+fixed automatically with `ddev composer fix:php:cgl` and `ddev composer fix:php:rector`. Functional tests use SQLite
+(`typo3DatabaseDriver`, any database supported by `typo3/testing-framework` works).
+
+The documentation (docs.typo3.org format) is rendered with Docker, output in `Documentation-GENERATED-temp/`
+(not committed):
 
 ```bash
-ddev exec .Build/bin/phpunit -c Build/phpunit/UnitTests.xml
-ddev exec typo3DatabaseDriver=pdo_sqlite .Build/bin/phpunit -c Build/phpunit/FunctionalTests.xml
+docker run --rm --pull=never -v "$(pwd)":/project ghcr.io/typo3-documentation/render-guides:latest \
+    --config=Documentation --no-progress --fail-on-log
 ```
 
 Add tests for new behaviour: unit tests in `Tests/Unit/`, tests of the upload endpoint in `Tests/Functional/`.

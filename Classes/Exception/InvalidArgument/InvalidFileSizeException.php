@@ -13,6 +13,4 @@ namespace EHAERER\Uppload\Exception\InvalidArgument;
 
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 
-final class InvalidFileSizeException extends InvalidArgumentException
-{
-}
+final class InvalidFileSizeException extends InvalidArgumentException {}

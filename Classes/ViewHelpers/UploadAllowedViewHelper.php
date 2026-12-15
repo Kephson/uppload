@@ -26,9 +26,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  */
 final class UploadAllowedViewHelper extends AbstractViewHelper
 {
-    public function __construct(private readonly ExtensionSettings $extensionSettings)
-    {
-    }
+    public function __construct(private readonly ExtensionSettings $extensionSettings) {}
 
     /**
      * @throws AspectNotFoundException

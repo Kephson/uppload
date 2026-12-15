@@ -1,0 +1,12 @@
+# Static analysis: .Build/bin/phpstan analyse (level 8; levels 9/10 mostly report mixed values of $GLOBALS and foreign APIs)
+includes:
+    - .Build/vendor/saschaegerer/phpstan-typo3/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - Classes
+        - Configuration
+        - Tests
+        - ext_localconf.php
+    tmpDir: .Build/.phpstan

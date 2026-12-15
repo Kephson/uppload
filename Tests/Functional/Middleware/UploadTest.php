@@ -207,6 +207,10 @@ final class UploadTest extends FunctionalTestCase
         return $this->get(UploadToken::class)->create($frontendUserId);
     }
 
+    /**
+     * @param int<1, max> $width
+     * @param int<1, max> $height
+     */
     private function createImageFile(string $clientFileName, int $width = 2, int $height = 2): UploadedFile
     {
         $path = $this->fixturePath . '/' . bin2hex(random_bytes(6));
@@ -226,6 +230,9 @@ final class UploadTest extends FunctionalTestCase
         return $frontendUser;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function getJson(ResponseInterface $response): array
     {
         return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);

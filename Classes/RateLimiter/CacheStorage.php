@@ -24,9 +24,7 @@ final class CacheStorage implements StorageInterface
 {
     public const CACHE_IDENTIFIER = 'uppload_ratelimiter';
 
-    public function __construct(private readonly FrontendInterface $cache)
-    {
-    }
+    public function __construct(private readonly FrontendInterface $cache) {}
 
     public function save(LimiterStateInterface $limiterState): void
     {

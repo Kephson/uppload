@@ -1,3 +1,6 @@
+# LF line endings in every working copy (see .editorconfig), independent of core.autocrlf
+* text=auto eol=lf
+
 /Documentation export-ignore
 /Tests export-ignore
 /.* export-ignore

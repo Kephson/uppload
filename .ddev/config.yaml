@@ -1,8 +1,8 @@
 name: uppload
 type: typo3
-docroot: .Build/public/
+docroot: .Build/web
 php_version: "8.2"
-webserver_type: apache-fpm
+webserver_type: nginx-fpm
 xdebug_enabled: false
 additional_hostnames: []
 additional_fqdns: []

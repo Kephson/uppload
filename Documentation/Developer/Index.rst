@@ -314,10 +314,12 @@ container, a database and the FAL storage :file:`fileadmin/`.
 
 ..  code-block:: bash
 
-    .Build/bin/phpunit -c Build/phpunit/UnitTests.xml
-    typo3DatabaseDriver=pdo_sqlite .Build/bin/phpunit -c Build/phpunit/FunctionalTests.xml
+    composer ci:tests:unit
+    composer ci:tests:functional
 
-The GitHub Actions workflow :file:`.github/workflows/ci.yml` runs these tests
-with PHP 8.2, 8.3 and 8.4, checks :file:`composer.json`, runs Rector and
-Fractor, checks that the committed JavaScript build matches the sources and
-renders the documentation.
+``composer ci`` runs all PHP checks and tests: :file:`composer.json`
+normalization, PHP lint, the TYPO3 coding guidelines (php-cs-fixer), Rector,
+Fractor, PHPStan (level 8) and the tests. The GitHub Actions workflow
+:file:`.github/workflows/ci.yml` runs them with PHP 8.2, 8.3 and 8.4, checks
+that the committed JavaScript build matches the sources and renders the
+documentation.

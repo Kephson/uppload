@@ -13,10 +13,6 @@ namespace EHAERER\Uppload\Service;
 
 use Doctrine\DBAL\Exception;
 use EHAERER\Uppload\Utility\Filesystem;
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use SplFileInfo;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\Folder;
 
@@ -28,9 +24,7 @@ use TYPO3\CMS\Core\Resource\Folder;
  */
 final class OrphanedUploadFinder
 {
-    public function __construct(private readonly ConnectionPool $connectionPool)
-    {
-    }
+    public function __construct(private readonly ConnectionPool $connectionPool) {}
 
     /**
      * Files in the upload folder (incl. subfolders) that are older than $minAgeSeconds and not referenced.
@@ -67,9 +61,9 @@ final class OrphanedUploadFinder
     public function findEmptySubFolders(Folder $folder): array
     {
         $basePath = Filesystem::getAbsoluteFolderPath($folder);
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($basePath, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($basePath, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
         );
         $empty = [];
         $emptyPaths = [];
@@ -83,8 +77,9 @@ final class OrphanedUploadFinder
             }
             // Empty, or only containing subfolders that are empty themselves (children are visited first)
             $isEmpty = true;
-            foreach (new FilesystemIterator($item->getPathname()) as $child) {
-                if (!isset($emptyPaths[$child->getPathname()])) {
+            // the key is the path name (FilesystemIterator::KEY_AS_PATHNAME)
+            foreach (new \FilesystemIterator($item->getPathname()) as $childPath => $child) {
+                if (!isset($emptyPaths[$childPath])) {
                     $isEmpty = false;
                     break;
                 }
@@ -169,7 +164,7 @@ final class OrphanedUploadFinder
     }
 
     /**
-     * @return iterable<string, SplFileInfo> Files keyed by their path relative to the upload folder
+     * @return iterable<string, \SplFileInfo> Files keyed by their path relative to the upload folder
      */
     private function getFiles(Folder $folder): iterable
     {
@@ -177,7 +172,7 @@ final class OrphanedUploadFinder
         if (!is_dir($basePath)) {
             return;
         }
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($basePath, FilesystemIterator::SKIP_DOTS));
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($basePath, \FilesystemIterator::SKIP_DOTS));
         foreach ($iterator as $file) {
             if (!$file->isFile() || $file->isLink()) {
                 continue;

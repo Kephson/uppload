@@ -21,7 +21,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Throwable;
 use TYPO3\CMS\Core\Resource\Folder;
 
 /**
@@ -102,7 +101,7 @@ final class CleanupCommand extends Command
                 $storage->deleteFile($storage->getFile($file['identifier']));
                 $deleted++;
                 $io->writeln('Deleted ' . $line, OutputInterface::VERBOSITY_VERBOSE);
-            } catch (Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $errors++;
                 $io->warning('Could not delete ' . $file['relativePath'] . ': ' . $exception->getMessage());
             }
@@ -131,7 +130,7 @@ final class CleanupCommand extends Command
             try {
                 $storage->deleteFolder($storage->getFolder($identifier));
                 $io->writeln('Deleted empty folder ' . $identifier, OutputInterface::VERBOSITY_VERBOSE);
-            } catch (Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $io->warning('Could not delete empty folder ' . $identifier . ': ' . $exception->getMessage());
             }
         }

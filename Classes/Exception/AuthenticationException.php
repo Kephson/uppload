@@ -10,9 +10,10 @@ namespace EHAERER\Uppload\Exception;
  * For the full copyright and license information, please read the
  * LICENSE.txt file that was distributed with this source code.
  */
-
-
 final class AuthenticationException extends \InvalidArgumentException
 {
+    /**
+     * @var int
+     */
     protected $code = 100;
 }

@@ -64,7 +64,7 @@ final class UploadTokenTest extends UnitTestCase
         [$expires, $signature] = explode('.', $this->subject->create(42, self::NOW));
 
         // extended lifetime with the old signature
-        self::assertFalse($this->subject->isValid(($expires + 3600) . '.' . $signature, 42, self::NOW));
+        self::assertFalse($this->subject->isValid(((int)$expires + 3600) . '.' . $signature, 42, self::NOW));
         self::assertFalse($this->subject->isValid($expires . '.' . strrev($signature), 42, self::NOW));
         self::assertFalse($this->subject->isValid('', 42, self::NOW));
         self::assertFalse($this->subject->isValid('garbage', 42, self::NOW));

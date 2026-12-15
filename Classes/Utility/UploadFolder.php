@@ -15,7 +15,6 @@ use EHAERER\Uppload\Exception\InvalidArgument\InvalidConfigurationException;
 use EHAERER\Uppload\Exception\InvalidArgument\InvalidUploadDirectoryException;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use Throwable;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\StorageRepository;
@@ -30,9 +29,7 @@ final class UploadFolder implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
-    public function __construct(private readonly StorageRepository $storageRepository)
-    {
-    }
+    public function __construct(private readonly StorageRepository $storageRepository) {}
 
     /**
      * @param string $uploadPath Combined identifier "<storage uid>:<folder>"
@@ -76,7 +73,7 @@ final class UploadFolder implements LoggerAwareInterface
         // Create a missing upload folder (incl. parent folders) on the first upload
         try {
             $folder = $storage->createFolder($folderIdentifier);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw new InvalidUploadDirectoryException(
                 'Upload folder does not exist and could not be created.',
                 4810257396,

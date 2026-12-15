@@ -32,7 +32,9 @@
 	"require-dev": {
 		"a9f/typo3-fractor": "^0.5.0",
 		"ergebnis/composer-normalize": "^2.47",
+		"phpstan/phpstan": "^2.4",
 		"roave/security-advisories": "dev-master",
+		"saschaegerer/phpstan-typo3": "^3.0",
 		"ssch/typo3-rector": "^3.5",
 		"typo3/coding-standards": "^0.8",
 		"typo3/testing-framework": "^9.5"
@@ -70,5 +72,40 @@
 			"version": "2.0.0",
 			"web-dir": ".Build/web"
 		}
+	},
+	"scripts": {
+		"ci": [
+			"@ci:composer:normalize",
+			"@ci:php:lint",
+			"@ci:php:cgl",
+			"@ci:php:rector",
+			"@ci:php:fractor",
+			"@ci:php:stan",
+			"@ci:tests:unit",
+			"@ci:tests:functional"
+		],
+		"ci:composer:normalize": "@composer normalize --dry-run",
+		"ci:php:cgl": "php-cs-fixer fix --dry-run --diff",
+		"ci:php:fractor": "fractor process --dry-run --no-progress-bar",
+		"ci:php:lint": "find Classes Configuration Tests ext_*.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null",
+		"ci:php:rector": "rector process --dry-run --no-progress-bar",
+		"ci:php:stan": "phpstan analyse --no-progress --memory-limit=1G",
+		"ci:tests:functional": "typo3DatabaseDriver=${typo3DatabaseDriver:-pdo_sqlite} phpunit -c Build/phpunit/FunctionalTests.xml",
+		"ci:tests:unit": "phpunit -c Build/phpunit/UnitTests.xml",
+		"fix:php:cgl": "php-cs-fixer fix",
+		"fix:php:rector": "rector process"
+	},
+	"scripts-descriptions": {
+		"ci": "Run all checks and tests of the CI workflow (PHP part)",
+		"ci:composer:normalize": "Check that composer.json is normalized",
+		"ci:php:cgl": "Check the PHP coding guidelines (php-cs-fixer, typo3/coding-standards)",
+		"ci:php:fractor": "Check TypoScript, XML, YAML and Fluid files with Fractor",
+		"ci:php:lint": "Check the PHP syntax",
+		"ci:php:rector": "Check PHP files with Rector",
+		"ci:php:stan": "Static analysis with PHPStan",
+		"ci:tests:functional": "Run the functional tests (SQLite by default)",
+		"ci:tests:unit": "Run the unit tests",
+		"fix:php:cgl": "Fix the PHP coding guidelines",
+		"fix:php:rector": "Apply the Rector rules"
 	}
 }

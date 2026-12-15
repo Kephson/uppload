@@ -23,7 +23,6 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use Throwable;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -51,11 +50,9 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
     public const TOKEN_REQUEST_VALUE = 'token';
 
     public function __construct(
-        private readonly UploadService     $uploadService,
+        private readonly UploadService $uploadService,
         private readonly ExtensionSettings $extensionSettings,
-    )
-    {
-    }
+    ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
@@ -89,7 +86,7 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
                 'status' => 'ok',
                 'url' => $this->uploadService->upload($uploadRequest),
             ]);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             return $this->getErrorResponse($exception, $uploadRequest);
         }
     }
@@ -113,7 +110,7 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
                 'status' => 'ok',
                 'token' => $this->uploadService->createToken($uploadRequest),
             ]);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             return $this->getErrorResponse($exception, $uploadRequest, false);
         }
     }
@@ -129,7 +126,7 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
      * Error response with the status code of the exception; server errors are logged, messages optionally stored in
      * the session.
      */
-    private function getErrorResponse(Throwable $exception, UploadRequest $uploadRequest, bool $storeInSession = true): ResponseInterface
+    private function getErrorResponse(\Throwable $exception, UploadRequest $uploadRequest, bool $storeInSession = true): ResponseInterface
     {
         $status = $this->getStatusCode($exception);
         if ($status >= 500) {
@@ -154,18 +151,18 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
     /**
      * Map an exception to the HTTP status code of the error response.
      */
-    private function getStatusCode(Throwable $exception): int
+    private function getStatusCode(\Throwable $exception): int
     {
         return match (true) {
             $exception instanceof AuthenticationException,
-                $exception instanceof InvalidArgument\InvalidRequestTokenException => 403,
+            $exception instanceof InvalidArgument\InvalidRequestTokenException => 403,
             $exception instanceof InvalidArgument\RateLimitExceededException => 429,
             $exception instanceof InvalidArgument\InvalidFileExtensionException,
-                $exception instanceof InvalidArgument\InvalidMimeTypeException => 415,
+            $exception instanceof InvalidArgument\InvalidMimeTypeException => 415,
             $exception instanceof InvalidArgument\InvalidFileSizeException => 413,
             $exception instanceof InvalidArgument\InvalidImageDimensionsException => 422,
             $exception instanceof InvalidArgument\InvalidConfigurationException,
-                $exception instanceof InvalidArgument\InvalidUploadDirectoryException => 500,
+            $exception instanceof InvalidArgument\InvalidUploadDirectoryException => 500,
             $exception instanceof InvalidArgumentException => 400,
             default => 500,
         };
@@ -175,7 +172,10 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
      * JSON payload of an error response. The message key is derived from the exception class name
      * (e.g. InvalidMimeTypeException → "invalid_mime_type") and translated in the frontend.
      */
-    private function getErrorPayload(Throwable $exception, ?UploadRequest $uploadRequest): array
+    /**
+     * @return array<string, mixed>
+     */
+    private function getErrorPayload(\Throwable $exception, ?UploadRequest $uploadRequest): array
     {
         if ($exception instanceof InvalidArgumentException || $exception instanceof AuthenticationException) {
             $className = str_replace('Exception', '', get_class($exception));
@@ -204,6 +204,9 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
 
     /**
      * JSON-RPC style response that is never cached.
+     */
+    /**
+     * @param array<string, mixed> $payload
      */
     private function getResponse(array $payload, int $status = 200): ResponseInterface
     {

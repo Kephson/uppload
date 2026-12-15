@@ -78,6 +78,9 @@ final class FilesystemTest extends UnitTestCase
         self::assertNotSame($first, Filesystem::getRandomDirName(20));
     }
 
+    /**
+     * @param array<string, string> $configuration
+     */
     private function createFolder(string $driverType, array $configuration, string $identifier): Folder
     {
         $storage = $this->createMock(ResourceStorage::class);

@@ -16,6 +16,9 @@ namespace EHAERER\Uppload\Statics;
  */
 final class MimeTypes
 {
+    /**
+     * @var array<string, list<string>>
+     */
     public static array $mimeTypes = [
         '3dmf' => ['x-world/x-3dmf'],
         '3dm' => ['x-world/x-3dmf'],

@@ -30,11 +30,12 @@ final class ExtensionSettings
     public function __construct(
         private readonly ExtensionConfiguration $extensionConfiguration,
         private readonly Context $context,
-    ) {
-    }
+    ) {}
 
     /**
      * Get all extension settings.
+     *
+     * @return array<string, mixed>
      */
     public function getAll(): array
     {

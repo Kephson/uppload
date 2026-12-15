@@ -33,9 +33,7 @@ final class UploadSession
      */
     public const MAX_ENTRIES = 50;
 
-    public function __construct(private readonly FrontendUserAuthentication $frontendUser)
-    {
-    }
+    public function __construct(private readonly FrontendUserAuthentication $frontendUser) {}
 
     public function addUploadedFileUrl(string $url): void
     {
@@ -43,7 +41,7 @@ final class UploadSession
     }
 
     /**
-     * @param array{message: string, messageKey: string, messageArguments: array} $message
+     * @param array{message: string, messageKey: string, messageArguments: array<string, mixed>} $message
      */
     public function addMessage(array $message): void
     {

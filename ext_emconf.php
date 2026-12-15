@@ -1,10 +1,11 @@
-<?php /** @noinspection PhpUndefinedVariableInspection */
+<?php
+
+/** @noinspection PhpUndefinedVariableInspection */
 
 /**
  * Extension metadata for the Extension Manager and the TYPO3 Extension Repository (classic mode).
  * Keep "constraints" in sync with "require" in composer.json.
  */
-
 $EM_CONF[$_EXTKEY] = [
     'title' => 'Uppload.js file upload',
     'description' => 'Brings uppload.js.org to Powermail within TYPO3',
@@ -27,8 +28,7 @@ $EM_CONF[$_EXTKEY] = [
     'author_company' => 'private',
     'autoload' => [
         'psr-4' => [
-            'EHAERER\\Uppload\\' => 'Classes'
-        ]
+            'EHAERER\\Uppload\\' => 'Classes',
+        ],
     ],
 ];
-

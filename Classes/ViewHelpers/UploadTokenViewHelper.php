@@ -28,8 +28,7 @@ final class UploadTokenViewHelper extends AbstractViewHelper
     public function __construct(
         private readonly UploadToken $uploadToken,
         private readonly Context $context,
-    ) {
-    }
+    ) {}
 
     /**
      * @throws AspectNotFoundException

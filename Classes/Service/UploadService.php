@@ -17,12 +17,11 @@ use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\RateLimiter\CacheStorage;
 use EHAERER\Uppload\Security\UploadToken;
 use EHAERER\Uppload\Utility\ExtensionSettings;
-use EHAERER\Uppload\Utility\FileValidation;
 use EHAERER\Uppload\Utility\Filesystem;
+use EHAERER\Uppload\Utility\FileValidation;
 use EHAERER\Uppload\Utility\UploadFolder;
 use Psr\Http\Message\UploadedFileInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Throwable;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
 use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
@@ -44,8 +43,7 @@ final class UploadService
         private readonly FileValidation $fileValidation,
         private readonly UploadToken $uploadToken,
         private readonly CacheStorage $rateLimiterStorage,
-    ) {
-    }
+    ) {}
 
     /**
      * New upload token for the frontend user of the request.
@@ -311,7 +309,7 @@ final class UploadService
 
         try {
             return $uploadFolder->createFolder(Filesystem::getRandomDirName(20));
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw new InvalidArgument\InvalidUploadDirectoryException('Failed to create upload directory.', 3861047225, $exception);
         }
     }
@@ -337,7 +335,7 @@ final class UploadService
             throw new InvalidArgument\InvalidMimeTypeException('File mime type is not allowed.', 2244399629, $exception);
         } catch (IllegalFileExtensionException $exception) {
             throw new InvalidArgument\InvalidFileExtensionException('File extension is not allowed.', 3861047226, $exception);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw new InvalidArgument\InvalidUploadDirectoryException('Failed to add uploaded file.', 3861047218, $exception);
         }
 

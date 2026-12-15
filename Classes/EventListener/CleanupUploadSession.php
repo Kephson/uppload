@@ -11,8 +11,8 @@ namespace EHAERER\Uppload\EventListener;
  * LICENSE.txt file that was distributed with this source code.
  */
 
-use In2code\Powermail\Events\FormControllerCreateActionAfterSubmitViewEvent;
 use EHAERER\Uppload\Utility\ExtensionSettings;
+use In2code\Powermail\Events\FormControllerCreateActionAfterSubmitViewEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
@@ -23,9 +23,7 @@ final class CleanupUploadSession
 {
     use ImageUploadFieldTrait;
 
-    public function __construct(private readonly ExtensionSettings $extensionSettings)
-    {
-    }
+    public function __construct(private readonly ExtensionSettings $extensionSettings) {}
 
     public function __invoke(FormControllerCreateActionAfterSubmitViewEvent $event): void
     {

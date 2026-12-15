@@ -34,9 +34,7 @@ final class UploadToken
 
     private const HMAC_SECRET = self::class;
 
-    public function __construct(private readonly HashService $hashService)
-    {
-    }
+    public function __construct(private readonly HashService $hashService) {}
 
     public function create(int $frontendUserId, ?int $now = null): string
     {

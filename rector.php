@@ -46,5 +46,5 @@ return RectorConfig::configure()
         __DIR__ . '/Documentation-GENERATED-temp',
         NameImportingPostRector::class => [
             'ClassAliasMap.php',
-        ]
+        ],
     ]);

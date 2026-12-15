@@ -41,8 +41,7 @@ final class UploadRequest
         public readonly string $token,
         public readonly string $remoteAddress,
         public readonly string $sitePath,
-    ) {
-    }
+    ) {}
 
     public static function fromServerRequest(ServerRequestInterface $request): self
     {

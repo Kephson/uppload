@@ -11,8 +11,8 @@ namespace EHAERER\Uppload\EventListener;
  * LICENSE.txt file that was distributed with this source code.
  */
 
-use In2code\Powermail\Events\CustomValidatorEvent;
 use EHAERER\Uppload\Utility\ExtensionSettings;
+use In2code\Powermail\Events\CustomValidatorEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
@@ -31,9 +31,7 @@ final class ValidateImageUploadFields
      */
     public const ERROR_LABEL = 'uppload_invalid_file';
 
-    public function __construct(private readonly ExtensionSettings $extensionSettings)
-    {
-    }
+    public function __construct(private readonly ExtensionSettings $extensionSettings) {}
 
     public function __invoke(CustomValidatorEvent $event): void
     {
@@ -55,8 +53,9 @@ final class ValidateImageUploadFields
         }
 
         foreach ($answers as $answer) {
-            if (!$uploadSession->isUploadedFileUrl($answer->getValue())) {
-                $validator->setErrorAndMessage($answer->getField(), self::ERROR_LABEL);
+            $field = $answer->getField();
+            if ($field !== null && !$uploadSession->isUploadedFileUrl($answer->getValue())) {
+                $validator->setErrorAndMessage($field, self::ERROR_LABEL);
             }
         }
     }
