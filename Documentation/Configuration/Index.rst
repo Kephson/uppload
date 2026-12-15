@@ -82,8 +82,8 @@ apply to all sites of the installation.
 
     *   file extensions TYPO3 forbids in general (for example ``php``),
     *   file types in which browsers can execute scripts: ``svg``, ``svgz``,
-        ``html``, ``htm``, ``xhtml``, ``xht``, ``shtml``, ``xml``, ``xsl``,
-        ``xslt``, ``js`` and ``mjs``.
+        ``html``, ``htm``, ``xhtml``, ``xht``, ``shtml``, ``mht``, ``mhtml``,
+        ``xml``, ``xsl``, ``xslt``, ``js`` and ``mjs``.
 
     With :confval:`check_mime <uppload-check-mime>` enabled, every extension
     needs a list of allowed MIME types in

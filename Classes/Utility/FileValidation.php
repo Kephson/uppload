@@ -28,7 +28,7 @@ final class FileValidation
      */
     public const ALWAYS_DENIED_EXTENSIONS = [
         'svg', 'svgz',
-        'html', 'htm', 'xhtml', 'xht', 'shtml',
+        'html', 'htm', 'xhtml', 'xht', 'shtml', 'mht', 'mhtml',
         'xml', 'xsl', 'xslt',
         'js', 'mjs',
     ];

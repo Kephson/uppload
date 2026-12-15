@@ -73,6 +73,7 @@ final class FileValidationTest extends UnitTestCase
             'svg even if configured' => ['image.svg', 'jpg,svg', 8599316583],
             'html even if configured' => ['page.HTML', 'html', 8599316583],
             'javascript even if configured' => ['script.js', 'js', 8599316583],
+            'html archive even if configured' => ['page.mhtml', 'mhtml,mht', 8599316583],
             'php blocked by TYPO3' => ['shell.php', 'php', 9155181056],
             'double extension blocked by TYPO3' => ['shell.php.jpg', 'jpg', 9155181056],
         ];
