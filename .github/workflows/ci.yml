@@ -27,7 +27,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: curl, fileinfo, gd, intl, mbstring, pdo_sqlite, zip
+          extensions: curl, exif, fileinfo, gd, intl, mbstring, pdo_sqlite, zip
           coverage: none
           tools: composer:v2
 

@@ -44,7 +44,8 @@ Requirements
 ============
 
 *   TYPO3 13.4 LTS
-*   PHP 8.2 or higher with the extension ``fileinfo``
+*   PHP 8.2 or higher with the extension ``fileinfo``, and ``gd`` (and
+    ``exif``) for :confval:`reencode_images <uppload-reencode-images>`
 *   Powermail 13
 *   A public, local and writable file storage (for example :file:`fileadmin/`) for the
     uploaded images

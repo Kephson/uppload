@@ -47,6 +47,7 @@ final class UploadTest extends FunctionalTestCase
                 'save_session' => '1',
                 'file_extensions' => 'jpg,png,jpeg',
                 'check_mime' => '1',
+                'reencode_images' => '1',
                 'random_file_name' => '1',
                 'obscure_dir' => '0',
                 'max_file_size' => '10240',
@@ -225,6 +226,24 @@ final class UploadTest extends FunctionalTestCase
         // rejected by the check of the extension in the temporary location (2244399629 would be the TYPO3 core check in FAL)
         self::assertSame(2244399627, $this->getJson($response)['error']['code']);
         self::assertFileDoesNotExist($this->instancePath . '/fileadmin/form_uploads/fake.png');
+    }
+
+    #[Test]
+    public function dataHiddenInAnImageIsRemovedBeforeItIsStored(): void
+    {
+        $file = $this->createImageFile('polyglot.png');
+        $path = $file->getStream()->getMetadata('uri');
+        self::assertIsString($path);
+        file_put_contents($path, '<html><script>alert(1)</script></html>', FILE_APPEND);
+        $request = $this->createRequest('POST', new UploadedFile($path, (int)filesize($path), UPLOAD_ERR_OK, 'polyglot.png', 'image/png'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $this->createFrontendUser());
+
+        $response = $this->process($request);
+
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        $storedFile = $this->instancePath . parse_url($this->getJson($response)['url'], PHP_URL_PATH);
+        self::assertSame(IMAGETYPE_PNG, getimagesize($storedFile)[2] ?? null);
+        self::assertStringNotContainsString('<script>', (string)file_get_contents($storedFile));
     }
 
     #[Test]

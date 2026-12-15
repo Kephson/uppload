@@ -110,6 +110,16 @@ final class ExtensionSettings
     /**
      * Whether every upload is stored in a new random subfolder. Defaults to false.
      */
+    /**
+     * Whether raster images are re-encoded before they are stored (default), removing metadata and hidden data.
+     */
+    public function isReencodeImagesEnabled(): bool
+    {
+        $settings = $this->getAll();
+
+        return (bool)($settings['reencode_images'] ?? true);
+    }
+
     public function isObscureDirEnabled(): bool
     {
         $settings = $this->getAll();

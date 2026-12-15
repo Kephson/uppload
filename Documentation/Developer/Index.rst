@@ -115,7 +115,8 @@ Error response
         *   -   ``invalid_configuration``
             -   500
             -   Invalid extension configuration, for example an allowed file
-                extension without known MIME types
+                extension without known MIME types, or the PHP extension GD
+                is missing for :confval:`reencode_images <uppload-reencode-images>`
         *   -   ``invalid_upload_directory``
             -   500
             -   Storage missing, not public, not local or not writable; upload
@@ -126,7 +127,10 @@ Error response
 
 The file name sent by the browser is reduced to the characters ``a-z``,
 ``A-Z``, ``0-9``, ``_`` and ``.`` (without leading dots) and used to check the
-file extension. The file is stored with a random name (32 hexadecimal
+file extension. Raster images are re-encoded with GD
+(:php:`EHAERER\Uppload\Service\ImageReencoder`, setting
+:confval:`reencode_images <uppload-reencode-images>`) into a new temporary
+file after all checks. The file is stored with a random name (32 hexadecimal
 characters and the extension, :confval:`random_file_name
 <uppload-random-file-name>`) or, if that setting is disabled, with this
 name. The validated file is added to the upload folder with the file

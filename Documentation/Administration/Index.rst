@@ -68,6 +68,37 @@ extensions are configured: browsers execute scripts in these files when they
 are opened from the public upload folder (cross-site scripting). The upload
 dialog never creates such files.
 
+Images are re-encoded on the server
+(:confval:`reencode_images <uppload-reencode-images>`): metadata like the GPS
+position of a photo and data hidden in the file (for example an HTML document
+appended to a valid image) are removed before the file is stored.
+
+..  _administration-web-server:
+
+Web server headers for the upload folder
+----------------------------------------
+
+Deliver the files of the upload folder with headers that prevent browsers from
+running content in them, as a second line of defence:
+
+*   ``X-Content-Type-Options: nosniff``: browsers use the content type of the
+    response and do not guess it from the content.
+*   A restrictive ``Content-Security-Policy`` with ``sandbox``.
+
+On Apache, TYPO3 creates :file:`fileadmin/.htaccess` with such a
+``Content-Security-Policy`` (check "Folder structure" in
+:guilabel:`Admin Tools > Environment` if it is missing). Add ``nosniff``
+there or in the virtual host. On nginx, add the headers yourself, for example:
+
+..  code-block:: nginx
+
+    location ^~ /fileadmin/form_uploads/ {
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" always;
+    }
+
+Adjust the path to :confval:`upload_path <uppload-upload-path>`.
+
 Check on form submit
 --------------------
 

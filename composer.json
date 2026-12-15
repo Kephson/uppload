@@ -43,6 +43,8 @@
 		"typo3/testing-framework": "^9.5"
 	},
 	"suggest": {
+		"ext-exif": "Applies the EXIF orientation of photos when images are re-encoded (setting reencode_images)",
+		"ext-gd": "Re-encodes uploaded images to remove metadata and hidden data (setting reencode_images, enabled by default)",
 		"typo3/cms-felogin": "Login form for frontend users: uploads require a logged-in frontend user by default"
 	},
 	"autoload": {

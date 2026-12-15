@@ -44,6 +44,7 @@ final class UploadService
         private readonly FileValidation $fileValidation,
         private readonly UploadToken $uploadToken,
         private readonly CacheStorage $rateLimiterStorage,
+        private readonly ImageReencoder $imageReencoder,
     ) {}
 
     /**
@@ -80,13 +81,17 @@ final class UploadService
 
         // Check the content while the file is still in the (non-public) temporary location, then add it via FAL
         [$temporaryPath, $isCopy] = $this->getTemporaryFilePath($uploadedFile);
+        $reencodedPath = null;
         try {
             $this->validateFile($temporaryPath, $request->fileName);
-            $fileUrl = $this->addFile($temporaryPath, $this->getTargetFolder($uploadFolder), $request);
+            $reencodedPath = $this->reencodeImage($temporaryPath);
+            $fileUrl = $this->addFile($reencodedPath ?? $temporaryPath, $this->getTargetFolder($uploadFolder), $request);
         } finally {
-            // FAL moves the file; a copy that was not added (validation failed) is removed here
-            if ($isCopy && is_file($temporaryPath)) {
-                @unlink($temporaryPath);
+            // FAL moves the added file; copies that were not added (validation failed) are removed here
+            foreach ([$isCopy ? $temporaryPath : null, $reencodedPath] as $path) {
+                if ($path !== null && is_file($path)) {
+                    @unlink($path);
+                }
             }
         }
 
@@ -304,6 +309,22 @@ final class UploadService
                 3861047224
             );
         }
+    }
+
+    /**
+     * Re-encode raster images (setting "reencode_images") to remove metadata and hidden data.
+     *
+     * @return string|null Path of the re-encoded temporary file, null if the file is not re-encoded
+     * @throws InvalidArgument\InvalidConfigurationException|InvalidArgument\InvalidMimeTypeException
+     */
+    private function reencodeImage(string $temporaryPath): ?string
+    {
+        if (!$this->extensionSettings->isReencodeImagesEnabled()) {
+            return null;
+        }
+        $mimeType = strtolower(trim(explode(';', $this->fileValidation->getMimeType($temporaryPath))[0]));
+
+        return $this->imageReencoder->supports($mimeType) ? $this->imageReencoder->reencode($temporaryPath, $mimeType) : null;
     }
 
     /**

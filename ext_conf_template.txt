@@ -10,6 +10,8 @@ save_session = 1
 file_extensions = jpg,png,jpeg
 # cat=uppload; type=boolean; label=Check mime type of uploaded files
 check_mime = 1
+# cat=uppload; type=boolean; label=Re-encode images: Re-encode JPEG, PNG, GIF, WebP and BMP images with GD before they are stored. Removes metadata (EXIF incl. GPS position) and data hidden in the file (recommended). Animated GIFs keep only their first frame. Requires the PHP extension GD.
+reencode_images = 1
 # cat=uppload; type=boolean; label=Random file names: Store every upload with a random file name (32 hex characters + extension), so the public URLs of uploaded images can not be guessed (recommended). Disabled: the file name sent by the browser is kept (reduced to a-z, A-Z, 0-9, _ and .; duplicates get _01, _02, ...).
 random_file_name = 1
 # cat=uppload; type=boolean; label=Obscure upload directory: Store every upload in its own subfolder with a random name of 20 characters.

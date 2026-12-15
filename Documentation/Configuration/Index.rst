@@ -109,6 +109,23 @@ apply to all sites of the installation.
     with an extension without known MIME types are always rejected. Keep it
     enabled.
 
+..  confval:: reencode_images
+    :name: uppload-reencode-images
+    :type: boolean
+    :default: 1
+
+    Re-encode JPEG, PNG, GIF, WebP and BMP images with the PHP extension GD
+    after all checks and before they are stored. Only the pixels are kept:
+    metadata (EXIF data like the GPS position and the camera, comments) and
+    data hidden in or appended to the file are removed. The EXIF orientation
+    of photos is applied first (requires the PHP extension ``exif``), so they
+    keep their orientation. Animated GIFs keep only their first frame.
+
+    The upload dialog already re-encodes images in the browser, but files can
+    also be sent to the upload endpoint directly. Keep it enabled. If GD
+    (or its support for an image type) is missing, uploads of this type are
+    rejected with ``invalid_configuration``.
+
 ..  confval:: random_file_name
     :name: uppload-random-file-name
     :type: boolean

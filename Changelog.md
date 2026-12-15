@@ -76,6 +76,8 @@ rewritten, so please read the breaking changes before updating.
   without known MIME types are rejected while `check_mime` is enabled.
 - File types that can contain active content (SVG, HTML, XML, JavaScript) are always rejected.
 - Uploads require a valid upload token and are rate limited.
+- Images are re-encoded on the server by default (new setting `reencode_images`, PHP extension GD): metadata like the
+  GPS position and data hidden in the file are removed, the EXIF orientation is applied.
 - Uploaded files get a random file name by default (new setting `random_file_name`), so the public URLs of uploaded
   images can not be guessed. File names sent by the browser lose leading dots (dot files are blocked by web servers and
   were never removed by the cleanup).
