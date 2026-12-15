@@ -52,6 +52,8 @@ rewritten, so please read the breaking changes before updating.
   the upload dialog; internal error details are only logged.
 - The upload endpoint is passed by the partial, so TYPO3 installations in a subdirectory work.
 - Uploaded files get a file extension that matches the re-encoded image type.
+- The form value is an absolute URL with the domain of the website (e.g. `https://www.example.com/fileadmin/...`), so
+  the image can be opened from the mail; before it was a path without domain.
 - Upload logic moved from the middleware into a service; constructor injection, strict types and final classes
   throughout.
 - Prepared for TYPO3 14 (language overrides, middleware ordering, `composer.json` metadata).

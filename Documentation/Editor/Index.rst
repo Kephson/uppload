@@ -47,9 +47,11 @@ Image URLs in mails and in the mail list
 ========================================
 
 Powermail stores the **URL** of the uploaded image as the value of the field,
-for example ``/fileadmin/form_uploads/image.png``. The URL appears in the
-mails, in the Powermail backend module and in exports. The image itself is not
-attached to the mails.
+for example
+``https://www.example.com/fileadmin/form_uploads/3f9c0e5b7a2d4c1e8f6a9b0c2d4e6f8a.png``.
+The URL contains the domain of the website the form was sent from, so it can
+be opened from the mails, the Powermail backend module and exports. The image
+itself is not attached to the mails.
 
 The upload dialog stores edited images as JPEG, images with transparent areas
 as PNG. The file extension of the URL can therefore differ from the selected

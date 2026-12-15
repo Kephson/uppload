@@ -151,8 +151,8 @@ final class UploadTest extends FunctionalTestCase
         $json = $this->getJson($response);
 
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
-        self::assertMatchesRegularExpression('#^/fileadmin/form_uploads/[0-9a-f]{32}\.png$#', $json['url']);
-        self::assertFileExists($this->instancePath . $json['url']);
+        self::assertMatchesRegularExpression('#^http://example\.com/fileadmin/form_uploads/[0-9a-f]{32}\.png$#', $json['url']);
+        self::assertFileExists($this->instancePath . parse_url($json['url'], PHP_URL_PATH));
         self::assertSame([$json['url']], $frontendUser->getSessionData(UploadSession::KEY_FILES));
     }
 
@@ -169,7 +169,7 @@ final class UploadTest extends FunctionalTestCase
         $json = $this->getJson($response);
 
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
-        self::assertSame('/fileadmin/form_uploads/my_photo.png', $json['url']);
+        self::assertSame('http://example.com/fileadmin/form_uploads/my_photo.png', $json['url']);
         self::assertFileExists($this->instancePath . '/fileadmin/form_uploads/my_photo.png');
         self::assertSame([$json['url']], $frontendUser->getSessionData(UploadSession::KEY_FILES));
         // indexed by FAL

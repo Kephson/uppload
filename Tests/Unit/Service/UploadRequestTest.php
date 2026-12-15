@@ -40,6 +40,31 @@ final class UploadRequestTest extends UnitTestCase
         self::assertSame($expected, UploadRequest::sanitizeFileName($fileName));
     }
 
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function publicUrlsDataProvider(): array
+    {
+        return [
+            'path absolute to the web root' => ['https://example.com/', '/fileadmin/a.png', 'https://example.com/fileadmin/a.png'],
+            'path absolute, installation in a subdirectory' => ['https://example.com/cms/', '/cms/fileadmin/a.png', 'https://example.com/cms/fileadmin/a.png'],
+            'site-relative path' => ['https://example.com/cms/', 'fileadmin/a.png', 'https://example.com/cms/fileadmin/a.png'],
+            'port is kept' => ['http://localhost:8080/', '/fileadmin/a.png', 'http://localhost:8080/fileadmin/a.png'],
+            'absolute URL is kept' => ['https://example.com/', 'https://cdn.example.org/a.png', 'https://cdn.example.org/a.png'],
+            'protocol-relative URL gets the scheme' => ['https://example.com/', '//cdn.example.org/a.png', 'https://cdn.example.org/a.png'],
+            'without site URL: path absolute to the web root' => ['', 'fileadmin/a.png', '/fileadmin/a.png'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('publicUrlsDataProvider')]
+    public function getAbsoluteUrlAddsSchemeAndHostOfTheSite(string $siteUrl, string $publicUrl, string $expected): void
+    {
+        $request = new UploadRequest(null, null, '', '', '', $siteUrl);
+
+        self::assertSame($expected, $request->getAbsoluteUrl($publicUrl));
+    }
+
     #[Test]
     public function sanitizeFileNameGeneratesANameIfNothingIsLeft(): void
     {

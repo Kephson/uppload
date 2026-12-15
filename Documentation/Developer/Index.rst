@@ -49,8 +49,11 @@ Successful response
         {
             "jsonrpc": "2.0",
             "status": "ok",
-            "url": "/fileadmin/form_uploads/image.png"
+            "url": "https://www.example.com/fileadmin/form_uploads/3f9c0e5b7a2d4c1e8f6a9b0c2d4e6f8a.png"
         }
+
+    The URL is absolute (scheme and host of the request), so it can be used
+    in mails. The upload dialog writes it into the hidden form field.
 
 Error response
     ..  code-block:: json

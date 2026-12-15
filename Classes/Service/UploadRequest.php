@@ -32,7 +32,8 @@ final class UploadRequest
      * @param string $fileName Sanitized client file name of the uploaded file ("" without file)
      * @param string $token Upload token sent in the header "X-Uppload-Token"
      * @param string $remoteAddress IP address of the client (rate limit key for visitors who are not logged in)
-     * @param string $sitePath Site path of the request, e.g. "/" or "/subdirectory/"
+     * @param string $siteUrl URL of the TYPO3 installation (scheme, host and site path) of the request, e.g.
+     *                        "https://example.com/" or "https://example.com/subdirectory/" ("" if unknown)
      */
     public function __construct(
         public readonly ?FrontendUserAuthentication $frontendUser,
@@ -40,7 +41,7 @@ final class UploadRequest
         public readonly string $fileName,
         public readonly string $token,
         public readonly string $remoteAddress,
-        public readonly string $sitePath,
+        public readonly string $siteUrl,
     ) {}
 
     public static function fromServerRequest(ServerRequestInterface $request): self
@@ -56,7 +57,7 @@ final class UploadRequest
             $uploadedFile === null ? '' : self::sanitizeFileName((string)$uploadedFile->getClientFilename()),
             $request->getHeaderLine(UploadToken::HEADER),
             $normalizedParams instanceof NormalizedParams ? $normalizedParams->getRemoteAddress() : '',
-            $normalizedParams instanceof NormalizedParams ? $normalizedParams->getSitePath() : '/',
+            $normalizedParams instanceof NormalizedParams ? $normalizedParams->getSiteUrl() : '',
         );
     }
 
@@ -69,6 +70,31 @@ final class UploadRequest
         $fileName = ltrim((string)preg_replace('#[^\w._]+#', '_', $fileName), '.');
 
         return $fileName !== '' ? $fileName : str_replace('.', '_', uniqid('file_', true));
+    }
+
+    /**
+     * Absolute URL (with scheme and host) of a public file URL, usable outside the website, e.g. in mails:
+     * "fileadmin/a.png" (site-relative) and "/fileadmin/a.png" get the scheme and host of the request (the first also
+     * the site path), "//cdn.example.com/a.png" the scheme; "https://..." is kept.
+     * Without site URL (no normalized params) a path absolute to the web root is returned.
+     */
+    public function getAbsoluteUrl(string $publicUrl): string
+    {
+        if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $publicUrl)) {
+            return $publicUrl;
+        }
+        if (!preg_match('#^([a-z][a-z0-9+.-]*:)//[^/]+#i', $this->siteUrl, $matches)) {
+            return str_starts_with($publicUrl, '/') ? $publicUrl : '/' . $publicUrl;
+        }
+        [$origin, $scheme] = $matches;
+        if (str_starts_with($publicUrl, '//')) {
+            return $scheme . $publicUrl;
+        }
+        if (str_starts_with($publicUrl, '/')) {
+            return $origin . $publicUrl;
+        }
+
+        return rtrim($this->siteUrl, '/') . '/' . $publicUrl;
     }
 
     /**

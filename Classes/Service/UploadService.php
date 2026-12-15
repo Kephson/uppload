@@ -347,19 +347,6 @@ final class UploadService
             throw new InvalidArgument\InvalidUploadDirectoryException('Uploaded file has no public URL.', 3861047219);
         }
 
-        return $this->getWebAbsoluteUrl($publicUrl, $request->sitePath);
-    }
-
-    /**
-     * Make a public URL usable from any page: site-relative URLs (e.g. "fileadmin/...") get the site path as prefix,
-     * absolute paths and URLs (e.g. "/fileadmin/...", "https://cdn...", "//cdn...") are kept.
-     */
-    private function getWebAbsoluteUrl(string $publicUrl, string $sitePath): string
-    {
-        if (str_starts_with($publicUrl, '/') || preg_match('#^[a-z][a-z0-9+.-]*://#i', $publicUrl)) {
-            return $publicUrl;
-        }
-
-        return rtrim($sitePath, '/') . '/' . $publicUrl;
+        return $request->getAbsoluteUrl($publicUrl);
     }
 }
