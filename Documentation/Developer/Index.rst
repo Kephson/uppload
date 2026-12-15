@@ -317,6 +317,10 @@ container, a database and the FAL storage :file:`fileadmin/`.
     composer ci:tests:unit
     composer ci:tests:functional
 
+For manual tests in the frontend, the DDEV command ``ddev setup-test-site``
+sets up a local TYPO3 installation with a login form and a Powermail form
+with an image upload field (see :file:`CONTRIBUTING.md` in the repository).
+
 ``composer ci`` runs all PHP checks and tests: :file:`composer.json`
 normalization, PHP lint, the TYPO3 coding guidelines (php-cs-fixer), Rector,
 Fractor, PHPStan (level 8) and the tests. The GitHub Actions workflow

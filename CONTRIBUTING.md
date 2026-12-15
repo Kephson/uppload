@@ -40,6 +40,18 @@ ddev npm install
 
 Composer installs into `.Build/` (vendor, binaries and web root).
 
+### Local test site
+
+`ddev setup-test-site` sets up TYPO3 at https://uppload.ddev.site/ for manual tests in the frontend:
+
+- site configuration with the site sets of Fluid Styled Content, Felogin, Powermail and uppload,
+- a login form and a Powermail form with name, email and image upload field on the start page,
+- backend user `admin` / `Uppload-Admin-1`, frontend user `tester` / `Uppload-Tester-1`.
+
+Sent mails are shown by `ddev mailpit`, stored mails are in the folder "Data" in the backend.
+`ddev setup-test-site --reset` removes the installation (all database tables, `config/system/settings.php`,
+`config/sites/`, `var/`, `fileadmin/`) and sets it up again. The test site is for local development only.
+
 ## Checks before a pull request
 
 All PHP checks and tests run with one command (`composer.json` normalization, PHP lint, coding guidelines with

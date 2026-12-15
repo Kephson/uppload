@@ -82,3 +82,6 @@ Documentation-GENERATED-temp
 .Build
 fileadmin
 composer.lock
+# local test site (ddev setup-test-site)
+/config/sites/
+/config/system/settings.php

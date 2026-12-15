@@ -23,6 +23,8 @@ return FractorConfiguration::configure()
         __DIR__ . '/var',
         __DIR__ . '/node_modules',
         __DIR__ . '/Documentation-GENERATED-temp',
+        // local test site (ddev setup-test-site): settings.php and site configuration
+        __DIR__ . '/config',
         // IDE settings; guides.xml and the PHPUnit configurations would only be reformatted
         __DIR__ . '/.idea',
         __DIR__ . '/Documentation',

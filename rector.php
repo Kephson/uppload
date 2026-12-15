@@ -44,6 +44,8 @@ return RectorConfig::configure()
         __DIR__ . '/var',
         __DIR__ . '/node_modules',
         __DIR__ . '/Documentation-GENERATED-temp',
+        // local test site (ddev setup-test-site): settings.php and site configuration
+        __DIR__ . '/config',
         NameImportingPostRector::class => [
             'ClassAliasMap.php',
         ],

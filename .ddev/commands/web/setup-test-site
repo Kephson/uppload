@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+
+## Description: Set up a local TYPO3 test site with a Powermail form containing an image upload field
+## Usage: setup-test-site [--reset]
+## Example: "ddev setup-test-site" or "ddev setup-test-site --reset" (removes the existing installation first)
+## Flags: [{"Name":"reset","Usage":"Remove an existing installation (database tables, settings.php, site configuration, fileadmin, var) first"}]
+
+set -euo pipefail
+
+cd /var/www/html
+
+TYPO3=".Build/bin/typo3"
+SITE_DIR="config/sites/main"
+ADMIN_PASSWORD="Uppload-Admin-1"
+FRONTEND_USER="tester"
+FRONTEND_PASSWORD="Uppload-Tester-1"
+SITE_URL="${DDEV_PRIMARY_URL:-https://uppload.ddev.site}/"
+
+if [[ "${1:-}" == "--reset" ]]; then
+    echo "Removing the existing installation ..."
+    tables=$(mysql -N -e 'SHOW TABLES' db)
+    if [[ -n "$tables" ]]; then
+        mysql -e "SET FOREIGN_KEY_CHECKS=0; DROP TABLE $(echo "$tables" | sed 's/.*/`&`/' | paste -sd,);" db
+    fi
+    rm -rf config/system/settings.php config/sites var .Build/web/fileadmin
+elif [[ -n "${1:-}" ]]; then
+    echo "Unknown option: $1 (allowed: --reset)" >&2
+    exit 1
+fi
+
+if [[ -f config/system/settings.php ]]; then
+    echo "TYPO3 is already set up (config/system/settings.php exists). Use --reset to start from scratch." >&2
+    exit 1
+fi
+
+echo "Setting up TYPO3 ..."
+# database credentials are overridden by the DDEV generated config/system/additional.php
+"$TYPO3" setup --no-interaction --force \
+    --driver=mysqli --host=db --port=3306 --dbname=db --username=db --password=db \
+    --admin-username=admin --admin-user-password="$ADMIN_PASSWORD" --admin-email=admin@example.com \
+    --project-name="uppload test site" --server-type=other --create-site="$SITE_URL"
+
+echo "Configuring the site ..."
+cat >> "$SITE_DIR/config.yaml" <<'YAML'
+dependencies:
+  - typo3/fluid-styled-content
+  - typo3/felogin
+  - in2code/powermail-main
+  - ehaerer/uppload
+YAML
+
+# minimal page rendering: content of colPos 0
+cat > "$SITE_DIR/setup.typoscript" <<'TYPOSCRIPT'
+page = PAGE
+page.10 < styles.content.get
+TYPOSCRIPT
+
+echo "Creating records ..."
+password_hash=$(php -r 'echo password_hash($argv[1], PASSWORD_ARGON2I);' "$FRONTEND_PASSWORD")
+now=$(date +%s)
+
+powermail_flexform='<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<T3FlexForms><data>
+<sheet index="main"><language index="lDEF">
+<field index="settings.flexform.main.form"><value index="vDEF">1</value></field>
+<field index="settings.flexform.main.pid"><value index="vDEF">2</value></field>
+</language></sheet>
+<sheet index="receiver"><language index="lDEF">
+<field index="settings.flexform.receiver.email"><value index="vDEF">receiver@example.com</value></field>
+<field index="settings.flexform.receiver.subject"><value index="vDEF">uppload test form</value></field>
+</language></sheet>
+<sheet index="thx"><language index="lDEF">
+<field index="settings.flexform.thx.body"><value index="vDEF">Thank you, the form was sent.</value></field>
+</language></sheet>
+</data></T3FlexForms>'
+
+felogin_flexform='<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<T3FlexForms><data>
+<sheet index="sDEF"><language index="lDEF">
+<field index="settings.pages"><value index="vDEF">2</value></field>
+<field index="settings.showLogoutFormAfterLogin"><value index="vDEF">1</value></field>
+</language></sheet>
+</data></T3FlexForms>'
+
+mkdir -p .Build/web/fileadmin
+storage_configuration='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><T3FlexForms><data><sheet index="sDEF"><language index="lDEF"><field index="basePath"><value index="vDEF">fileadmin/</value></field><field index="pathType"><value index="vDEF">relative</value></field><field index="caseSensitive"><value index="vDEF">1</value></field></language></sheet></data></T3FlexForms>'
+
+mysql db <<SQL
+-- typo3 setup --create-site adds a sys_template record: remove it, the site sets and the site's setup.typoscript are used
+DELETE FROM sys_template;
+
+-- FAL storage 1 (fileadmin/), target of the default upload folder 1:form_uploads
+INSERT INTO sys_file_storage (uid, pid, name, driver, configuration, is_browsable, is_public, is_writable, is_online, is_default, tstamp, crdate)
+VALUES (1, 0, 'fileadmin', 'Local', '$storage_configuration', 1, 1, 1, 1, 1, $now, $now);
+
+-- storage folder for frontend users and Powermail records/mails
+INSERT INTO pages (uid, pid, title, doktype, slug, sorting, tstamp, crdate)
+VALUES (2, 1, 'Data', 254, '/data', 256, $now, $now);
+
+INSERT INTO fe_groups (uid, pid, title, tstamp, crdate) VALUES (1, 2, 'Testers', $now, $now);
+INSERT INTO fe_users (uid, pid, username, password, usergroup, name, email, tstamp, crdate)
+VALUES (1, 2, '$FRONTEND_USER', '$password_hash', '1', 'Test user', 'tester@example.com', $now, $now);
+
+INSERT INTO tx_powermail_domain_model_form (uid, pid, title, pages, tstamp, crdate)
+VALUES (1, 2, 'Image upload test', '1', $now, $now);
+INSERT INTO tx_powermail_domain_model_page (uid, pid, form, title, fields, sorting, tstamp, crdate)
+VALUES (1, 2, 1, 'Page 1', 4, 1, $now, $now);
+INSERT INTO tx_powermail_domain_model_field
+    (uid, pid, page, title, type, marker, mandatory, validation, sender_name, sender_email, sorting, tstamp, crdate)
+VALUES
+    (1, 2, 1, 'Name', 'input', 'name', 1, 0, 1, 0, 1, $now, $now),
+    (2, 2, 1, 'Email', 'input', 'email', 1, 1, 0, 1, 2, $now, $now),
+    (3, 2, 1, 'Image', 'imageUpload', 'image', 1, 0, 0, 0, 3, $now, $now),
+    (4, 2, 1, 'Send', 'submit', 'send', 0, 0, 0, 0, 4, $now, $now);
+
+INSERT INTO tt_content (uid, pid, CType, header, colPos, sorting, pi_flexform, tstamp, crdate)
+VALUES
+    (1, 1, 'felogin_login', 'Login', 0, 256, '$felogin_flexform', $now, $now),
+    (2, 1, 'powermail_pi1', 'Image upload', 0, 512, '$powermail_flexform', $now, $now);
+SQL
+
+"$TYPO3" cache:flush
+
+cat <<INFO
+
+Test site ready: $SITE_URL
+  Backend:        ${SITE_URL}typo3/ (admin / $ADMIN_PASSWORD)
+  Frontend user:  $FRONTEND_USER / $FRONTEND_PASSWORD (log in on the start page, then the upload field appears)
+  Sent mails:     ddev mailpit
+Start from scratch: ddev setup-test-site --reset
+INFO
