@@ -61,8 +61,11 @@ until the limit allows new uploads again.
 Public upload folder
 --------------------
 
-Uploaded images are stored in a public folder and can be opened by anyone who
-knows the URL. Do not use the field for images that must stay private.
+By default, uploaded images are stored in a public folder and can be opened by
+anyone who knows the URL. The URLs can not be guessed
+(:confval:`random_file_name <uppload-random-file-name>`). For images that
+should not be delivered by the web server, use a storage that is not public
+(see :ref:`administration-protected-storage`).
 
 The file extension and the MIME type
 (:confval:`check_mime <uppload-check-mime>`) are checked while the file is
@@ -79,6 +82,50 @@ Images are re-encoded on the server
 (:confval:`reencode_images <uppload-reencode-images>`): metadata like the GPS
 position of a photo and data hidden in the file (for example an HTML document
 appended to a valid image) are removed before the file is stored.
+
+..  _administration-protected-storage:
+
+Storage that is not public
+--------------------------
+
+If the upload folder (:confval:`upload_path <uppload-upload-path>`) is in a
+storage that is not public, TYPO3 delivers the images itself:
+
+*   The form value, the preview in the form, the mail and the Powermail module
+    contain a signed link instead of the URL of the file, for example
+    ``https://example.com/index.php?eID=dumpFile&t=f&f=123&token=…``.
+*   Only the signed link opens the image (no login needed, so it works in
+    mails). Links with a changed file uid or token are rejected (HTTP 403).
+    The link stays valid until the image is deleted, for example by the
+    :ref:`cleanup command <administration-cleanup>`.
+*   Images are delivered with the headers ``X-Content-Type-Options: nosniff``,
+    a ``Content-Security-Policy`` with ``sandbox``,
+    ``X-Robots-Tag: noindex, nofollow`` and ``Referrer-Policy: no-referrer``.
+    Only JPEG, PNG, GIF, WebP and BMP images are shown in the browser, other
+    files are downloaded.
+
+Set up the storage:
+
+#.  Create a folder for the images **outside the web root**, for example
+    :file:`var/form_uploads/` next to :file:`public/` in a Composer
+    installation. The web server must be able to write into it.
+#.  In the list module on the root page (uid 0), create a file storage with
+    the driver "Local filesystem", the base path of this folder (path type
+    "absolute" or relative to the web root, for example
+    :file:`../var/form_uploads/`), "Is publicly available" **disabled**, and
+    "Is writable" enabled.
+#.  Set :confval:`upload_path <uppload-upload-path>` to a folder in this
+    storage, for example ``2:images``.
+
+..  warning::
+
+    A storage that is not public but has its folder inside the web root (for
+    example :file:`fileadmin/protected/`) is still delivered directly by the
+    web server to anyone who knows the path. Keep the folder outside the web
+    root or deny access to it in the web server configuration.
+
+Existing images keep their URLs when the setting is changed: links to images
+in the old folder still work.
 
 ..  _administration-web-server:
 

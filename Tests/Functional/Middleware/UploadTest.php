@@ -18,11 +18,13 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use TYPO3\CMS\Core\Controller\FileDumpController;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Session\UserSession;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -64,6 +66,8 @@ final class UploadTest extends FunctionalTestCase
     {
         parent::setUp();
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_file_storage.csv');
+        // base path of the not public storage 2
+        GeneralUtility::mkdir($this->instancePath . '/protected');
         $this->fixturePath = $this->instancePath . '/typo3temp/var/tests/uppload-fixtures';
         @mkdir($this->fixturePath, 0777, true);
     }
@@ -220,6 +224,43 @@ final class UploadTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function imageInNotPublicStorageGetsASignedLinkAndIsDeliveredWithSecurityHeaders(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['uppload']['upload_path'] = '2:form_uploads';
+        $frontendUser = $this->createFrontendUser();
+        $request = $this->createRequest('POST', $this->createImageFile('photo.png'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $frontendUser);
+
+        $response = $this->process($request);
+        $url = $this->getJson($response)['url'];
+
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        // signed link of TYPO3 instead of a URL of the web server
+        self::assertMatchesRegularExpression('#^http://example\.com/index\.php\?eID=dumpFile&t=f&f=\d+&token=[0-9a-f]{40}$#', $url);
+        self::assertSame([$url], $frontendUser->getSessionData(UploadSession::KEY_FILES));
+        $files = glob($this->instancePath . '/protected/form_uploads/*.png') ?: [];
+        self::assertCount(1, $files);
+        self::assertSame($url, $this->getConnectionPool()->getConnectionForTable('tx_uppload_upload')
+            ->select(['url'], 'tx_uppload_upload', [])->fetchOne());
+
+        parse_str((string)parse_url($url, PHP_URL_QUERY), $queryParams);
+        $dumpRequest = (new ServerRequest($url, 'GET'))->withQueryParams($queryParams);
+        $dumpResponse = $this->get(FileDumpController::class)->dumpAction($dumpRequest);
+
+        self::assertSame(200, $dumpResponse->getStatusCode());
+        self::assertSame('image/png', $dumpResponse->getHeaderLine('Content-Type'));
+        self::assertSame('nosniff', $dumpResponse->getHeaderLine('X-Content-Type-Options'));
+        self::assertStringContainsString('sandbox', $dumpResponse->getHeaderLine('Content-Security-Policy'));
+        self::assertSame('noindex, nofollow', $dumpResponse->getHeaderLine('X-Robots-Tag'));
+        self::assertStringStartsWith('inline', $dumpResponse->getHeaderLine('Content-Disposition'));
+        self::assertSame((string)file_get_contents($files[0]), $this->getBody($dumpResponse));
+
+        // manipulated file uid: token no longer valid
+        $queryParams['f'] = (string)((int)$queryParams['f'] + 1);
+        self::assertSame(403, $this->get(FileDumpController::class)->dumpAction($dumpRequest->withQueryParams($queryParams))->getStatusCode());
+    }
+
+    #[Test]
     public function fileWithContentNotMatchingItsExtensionIsRejectedAndNotStored(): void
     {
         $file = $this->fixturePath . '/fake.png';
@@ -336,6 +377,14 @@ final class UploadTest extends FunctionalTestCase
     private function getJson(ResponseInterface $response): array
     {
         return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function getBody(ResponseInterface $response): string
+    {
+        $body = $response->getBody();
+        $body->rewind();
+
+        return $body->getContents();
     }
 
     private function getHandler(): RequestHandlerInterface

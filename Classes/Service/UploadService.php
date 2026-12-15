@@ -170,7 +170,8 @@ final class UploadService
     private function getUploadFolder(): Folder
     {
         $folder = $this->uploadFolder->get($this->extensionSettings->getUploadPath());
-        if ((string)$folder->getPublicUrl() === '') {
+        // Files of not public storages get signed links of TYPO3 (eID "dumpFile") instead of a URL of the web server
+        if ($folder->getStorage()->isPublic() && (string)$folder->getPublicUrl() === '') {
             throw new InvalidArgument\InvalidUploadDirectoryException('Upload folder is not publicly accessible.', 4810257391);
         }
         if (!Filesystem::isPathValid(Filesystem::getAbsoluteFolderPath($folder))) {
@@ -384,13 +385,25 @@ final class UploadService
     }
 
     /**
-     * Absolute public URL of the added file (value of the form field).
+     * Absolute URL of the added file (value of the form field): URL in the public storage, or the signed link of TYPO3
+     * (index.php?eID=dumpFile&…&token=…) for not public storages.
      */
     private function getFileUrl(File $file, UploadRequest $request): string
     {
         $publicUrl = (string)$file->getPublicUrl();
         if ($publicUrl === '') {
             throw new InvalidArgument\InvalidUploadDirectoryException('Uploaded file has no public URL.', 3861047219);
+        }
+        if (!$file->getStorage()->isPublic()) {
+            // Signed link of TYPO3 ("…/index.php?eID=dumpFile&t=f&f=<uid>&token=<hmac>"): keep the signed parameters,
+            // scheme, host and path of index.php come from the site URL like for public files
+            // not parse_url(): the URL of the core can be invalid without host (e.g. "http:///index.php?…" in CLI)
+            $query = (string)strstr(explode('#', $publicUrl, 2)[0], '?');
+            $query = substr($query, 1);
+            if ($query === '') {
+                throw new InvalidArgument\InvalidUploadDirectoryException('Uploaded file has no signed link.', 3861047220);
+            }
+            return $request->getAbsoluteUrl('index.php?' . $query);
         }
 
         return $request->getAbsoluteUrl($publicUrl);

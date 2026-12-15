@@ -54,8 +54,12 @@ apply to all sites of the installation.
 
     Target folder as combined identifier ``<storage uid>:<folder>``, for
     example ``1:form_uploads`` or ``1:uploads/forms``. The storage must be a
-    public, local and writable storage. The default is the folder :file:`form_uploads` in the
+    local and writable storage. The default is the folder :file:`form_uploads` in the
     storage with the uid 1, usually :file:`fileadmin/form_uploads/`.
+
+    In a storage that is not public ("Is publicly available" disabled), the
+    images are not delivered by the web server: TYPO3 creates a signed link
+    for every image, see :ref:`administration-protected-storage`.
 
     If the folder does not exist, it is created with the first upload,
     including missing parent folders.

@@ -19,9 +19,10 @@ upload dialog of the `uppload <https://uppload.js.org>`__ JavaScript library
 *   crop and rotate the image,
 *   upload the result to TYPO3.
 
-The image is stored in a folder of a public file storage (default:
+The image is stored in a folder of a file storage (default:
 :file:`fileadmin/form_uploads/`). Powermail stores the URL of the image as the
-value of the field and sends it with the mails.
+value of the field and sends it with the mails. In a storage that is not
+public, the image is only reachable with a signed link that TYPO3 creates.
 
 ..  _how-it-works:
 
@@ -47,7 +48,7 @@ Requirements
 *   PHP 8.2 or higher with the extension ``fileinfo``, and ``gd`` (and
     ``exif``) for :confval:`reencode_images <uppload-reencode-images>`
 *   Powermail 13
-*   A public, local and writable file storage (for example :file:`fileadmin/`) for the
+*   A local and writable file storage (for example :file:`fileadmin/`) for the
     uploaded images
 
 ..  _features:

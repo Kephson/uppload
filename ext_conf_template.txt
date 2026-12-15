@@ -2,7 +2,7 @@
 frontend_user_required = 1
 # cat=uppload; type=string; label=Frontend user groups: Comma-separated uids of frontend user groups (fe_groups). If set, only logged-in members of one of these groups may upload (also if "Frontend user required" is disabled). Empty = every logged-in frontend user.
 frontend_user_groups =
-# cat=uppload; type=string; label=Upload folder: Folder as combined identifier <storage uid>:<folder>, e.g. 1:form_uploads (storage must be public and local). A missing folder is created with the first upload.
+# cat=uppload; type=string; label=Upload folder: Folder as combined identifier <storage uid>:<folder>, e.g. 1:form_uploads (local storage; not public storage: images are only delivered via signed links). A missing folder is created with the first upload.
 upload_path = 1:form_uploads
 # cat=uppload; type=boolean; label=Save uploads in session: Store the URLs of uploaded files in the frontend user session. Required to check on form submit that the image was uploaded in the same session (recommended).
 save_session = 1

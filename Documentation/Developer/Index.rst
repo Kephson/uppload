@@ -119,7 +119,7 @@ Error response
                 is missing for :confval:`reencode_images <uppload-reencode-images>`
         *   -   ``invalid_upload_directory``
             -   500
-            -   Storage missing, not public, not local or not writable; upload
+            -   Storage missing, not local or not writable; upload
                 folder can not be created; file could not be added
         *   -   ``internal_error``
             -   500
@@ -173,6 +173,13 @@ Powermail event listeners
     :php:`In2code\Powermail\Events\FormControllerCreateActionAfterSubmitViewEvent`.
     Removes the submitted URLs from ``uppload_files`` after a successful
     submit.
+
+:php:`EHAERER\Uppload\EventListener\ProtectedUploadDelivery`
+    Listens to the core event
+    :php:`TYPO3\CMS\Core\Resource\Event\ModifyFileDumpEvent` (signed links
+    ``eID=dumpFile`` of storages that are not public). Streams files of the
+    upload folder with additional security headers (see
+    :ref:`administration-protected-storage`).
 
 :php:`EHAERER\Uppload\EventListener\TrackSubmittedUploads`
     Listens to the same event. Marks the uploads of the submitted form as

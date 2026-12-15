@@ -51,6 +51,8 @@ final class CleanupCommandTest extends FunctionalTestCase
     {
         parent::setUp();
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_file_storage.csv');
+        // base path of the not public storage 2
+        GeneralUtility::mkdir($this->instancePath . '/protected');
         // the instance (and fileadmin/) is shared by the tests of this class
         GeneralUtility::rmdir($this->instancePath . '/fileadmin/form_uploads', true);
         GeneralUtility::rmdir($this->instancePath . '/fileadmin/kept', true);
@@ -183,6 +185,29 @@ final class CleanupCommandTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function untrackedFilesInNotPublicStorageAreKeptIfReferencedBySignedLink(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['uppload']['upload_path'] = '2:form_uploads';
+        GeneralUtility::rmdir($this->instancePath . '/protected/form_uploads', true);
+        $this->storage = $this->get(ResourceFactory::class)->getStorageObject(2);
+        $this->folder = $this->storage->createFolder('form_uploads');
+        $referenced = $this->addFile('referenced.png', 3);
+        $untracked = $this->addFile('untracked.png', 3);
+        $url = (string)$referenced->getPublicUrl();
+        self::assertStringContainsString('eID=dumpFile', $url);
+        $this->getConnectionPool()->getConnectionForTable('tx_powermail_domain_model_answer')->insert(
+            'tx_powermail_domain_model_answer',
+            ['pid' => 1, 'mail' => 1, 'value' => $url]
+        );
+
+        $tester = $this->runCommand(['--untracked' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertFileExists($this->getPath($referenced));
+        self::assertFileDoesNotExist($this->getPath($untracked));
+    }
+
+    #[Test]
     public function emptySubFoldersAreDeleted(): void
     {
         $subFolder = $this->folder->createFolder('abcdefghij0123456789');
@@ -242,7 +267,7 @@ final class CleanupCommandTest extends FunctionalTestCase
 
     private function getPath(File $file): string
     {
-        return $this->instancePath . '/fileadmin' . $file->getIdentifier();
+        return $this->instancePath . '/' . ($file->getStorage()->getUid() === 1 ? 'fileadmin' : 'protected') . $file->getIdentifier();
     }
 
     /**

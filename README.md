@@ -39,7 +39,7 @@ Download and install the [extension][2] with the extension manager module.
 2) Include the TypoScript, either
    * by adding the site set **"Uppload image upload for Powermail"** (`ehaerer/uppload`) to your site configuration (recommended for TYPO3 13), or
    * by including the static template **"Uppload image upload for Powermail"** in your TypoScript template record.
-3) Check the upload folder configured in the extension settings (default: `form_uploads` in the default storage `fileadmin/`, i.e. `1:form_uploads`). It is created with the first upload if it does not exist; the storage must be public, local and writable.
+3) Check the upload folder configured in the extension settings (default: `form_uploads` in the default storage `fileadmin/`, i.e. `1:form_uploads`). It is created with the first upload if it does not exist; the storage must be local and writable.
 4) Add a field of type **"Image upload"** to your Powermail form.
 5) **Frontend login:** by default only logged-in frontend users can upload images (see setting `frontend_user_required` below).
    Place the form on an access-restricted page with a login form (e.g. system extension `felogin`, `typo3/cms-felogin`, not installed
@@ -60,7 +60,7 @@ Admin Tools > Settings > Extension Configuration > uppload
 |---|---|---|
 | `frontend_user_required` | `1` | Only logged-in frontend users may upload files. Anonymous uploads are rejected with HTTP 403 and an error message in the upload dialog. Disabling it allows anyone to upload files into a public folder – only do this if you really need anonymous uploads. |
 | `frontend_user_groups` | *(empty)* | Comma-separated uids of frontend user groups. If set, only logged-in members of one of these groups may upload (also without `frontend_user_required`); other users get HTTP 403 and a hint instead of the upload button. Empty = every logged-in frontend user. |
-| `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`) in a public, local and writable storage. A missing folder is created with the first upload. Uploaded files are added and indexed via FAL. |
+| `upload_path` | `1:form_uploads` | Target folder as FAL combined identifier (`<storage uid>:<folder>`) in a local and writable storage. A missing folder is created with the first upload. Uploaded files are added and indexed via FAL. In a storage that is not public, images are only delivered via signed links of TYPO3 (`index.php?eID=dumpFile&…&token=…`) with security headers – keep its folder outside the web root. |
 | `save_session` | `1` | Store the URLs of uploaded files in the frontend user session. Required for the submit check: on form submit, the value of an "Image upload" field must be an image uploaded in the same session, otherwise Powermail shows a validation error. After a successful submit the URLs are removed from the session. Disabling this setting also disables the check, so any URL could be submitted. |
 | `file_extensions` | `jpg,png,jpeg` | Comma-separated list of allowed file extensions; the upload dialog offers the matching image types. Images are converted to JPEG, WebP or PNG before the upload, so allow at least one of them (with JPEG also `png` for images with transparency). |
 | `check_mime` | `1` | Check that the MIME type of an uploaded file matches its extension. |

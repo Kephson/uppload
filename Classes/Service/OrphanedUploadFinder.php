@@ -11,7 +11,9 @@ namespace EHAERER\Uppload\Service;
  * LICENSE.txt file that was distributed with this source code.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\ParameterType;
 use EHAERER\Uppload\Utility\Filesystem;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\Folder;
@@ -19,8 +21,9 @@ use TYPO3\CMS\Core\Resource\Folder;
 /**
  * Finds uploaded files that are not referenced by any stored Powermail mail.
  *
- * Powermail stores the URL of an uploaded image as answer value (e.g. "/fileadmin/form_uploads/image.png").
- * A file is referenced if any answer of a not deleted mail contains its URL, independent of the field type.
+ * Powermail stores the URL of an uploaded image as answer value (e.g. "/fileadmin/form_uploads/image.png", or the signed
+ * link "/index.php?eID=dumpFile&t=f&f=123&token=…" of a not public storage). A file is referenced if any answer of a not
+ * deleted mail contains its URL, independent of the field type.
  */
 final class OrphanedUploadFinder
 {
@@ -101,7 +104,12 @@ final class OrphanedUploadFinder
      */
     public function getReferencedRelativePaths(Folder $folder): array
     {
+        $paths = array_fill_keys($this->getRelativePathsOfReferencedFileUids($folder), true);
         $folderUrlPath = self::getFolderUrlPath($folder);
+        if ($folderUrlPath === '') {
+            // Not public storage: files are only referenced by signed links
+            return array_keys($paths);
+        }
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('tx_powermail_domain_model_answer');
         // Hidden mails (e.g. double opt-in not confirmed yet) still reference their files, deleted ones do not
         $queryBuilder->getRestrictions()->removeAll();
@@ -124,7 +132,6 @@ final class OrphanedUploadFinder
             )
             ->executeQuery();
 
-        $paths = [];
         while (($value = $result->fetchOne()) !== false) {
             $relativePath = self::getRelativePath((string)$value, $folderUrlPath);
             if ($relativePath !== null) {
@@ -133,6 +140,80 @@ final class OrphanedUploadFinder
         }
 
         return array_keys($paths);
+    }
+
+    /**
+     * Relative paths of the files in the folder that are referenced by signed links of TYPO3 (eID "dumpFile", file uid
+     * in the parameter "f") in answers of not deleted mails.
+     *
+     * @return list<string>
+     * @throws Exception
+     */
+    private function getRelativePathsOfReferencedFileUids(Folder $folder): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('tx_powermail_domain_model_answer');
+        $queryBuilder->getRestrictions()->removeAll();
+        $result = $queryBuilder
+            ->select('answer.value')
+            ->from('tx_powermail_domain_model_answer', 'answer')
+            ->join(
+                'answer',
+                'tx_powermail_domain_model_mail',
+                'mail',
+                $queryBuilder->expr()->eq('mail.uid', $queryBuilder->quoteIdentifier('answer.mail'))
+            )
+            ->where(
+                $queryBuilder->expr()->eq('answer.deleted', 0),
+                $queryBuilder->expr()->eq('mail.deleted', 0),
+                $queryBuilder->expr()->like('answer.value', $queryBuilder->createNamedParameter('%eID=dumpFile%'))
+            )
+            ->executeQuery();
+        $fileUids = [];
+        while (($value = $result->fetchOne()) !== false) {
+            $fileUid = self::getFileUidOfSignedLink((string)$value);
+            if ($fileUid !== null) {
+                $fileUids[$fileUid] = $fileUid;
+            }
+        }
+
+        $folderIdentifier = rtrim($folder->getIdentifier(), '/') . '/';
+        $paths = [];
+        foreach (array_chunk(array_values($fileUids), 500) as $chunk) {
+            $fileQueryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file');
+            $fileQueryBuilder->getRestrictions()->removeAll();
+            $identifiers = $fileQueryBuilder
+                ->select('identifier')
+                ->from('sys_file')
+                ->where(
+                    $fileQueryBuilder->expr()->in('uid', $fileQueryBuilder->createNamedParameter($chunk, ArrayParameterType::INTEGER)),
+                    $fileQueryBuilder->expr()->eq('storage', $fileQueryBuilder->createNamedParameter($folder->getStorage()->getUid(), ParameterType::INTEGER))
+                )
+                ->executeQuery()
+                ->fetchFirstColumn();
+            foreach ($identifiers as $identifier) {
+                if (str_starts_with((string)$identifier, $folderIdentifier)) {
+                    $paths[] = substr((string)$identifier, strlen($folderIdentifier));
+                }
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * File uid of a signed link of TYPO3 for a file ("…?eID=dumpFile&t=f&f=123&token=…"), null for other values.
+     */
+    public static function getFileUidOfSignedLink(string $url): ?int
+    {
+        // not parse_url(): it fails for URLs without host
+        $query = (string)strstr(explode('#', html_entity_decode(trim($url)), 2)[0], '?');
+        parse_str(substr($query, 1), $parameters);
+        if (($parameters['eID'] ?? null) !== 'dumpFile' || ($parameters['t'] ?? null) !== 'f') {
+            return null;
+        }
+        $fileUid = $parameters['f'] ?? null;
+
+        return is_string($fileUid) && ctype_digit($fileUid) && (int)$fileUid > 0 ? (int)$fileUid : null;
     }
 
     /**

@@ -30,6 +30,9 @@ rewritten, so please read the breaking changes before updating.
 
 ### Added
 
+- The upload folder can be in a storage that is not public: images are then only delivered via signed links of TYPO3
+  (`index.php?eID=dumpFile&…&token=…`) with security headers (nosniff, CSP sandbox, noindex), for example from a
+  folder outside the web root.
 - Site set `ehaerer/uppload` and a static TypoScript template.
 - Settings `max_file_size`, `max_image_width`, `max_image_height` and `rate_limit`, checked on the server and passed
   to the upload dialog.

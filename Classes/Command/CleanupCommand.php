@@ -115,7 +115,7 @@ final class CleanupCommand extends Command
         foreach ($uploads as $upload) {
             $file = $this->getFile($upload['file']);
             $line = sprintf('%s (%s, uploaded %s)', $file?->getCombinedIdentifier() ?? $upload['url'], $upload['reason'], date('Y-m-d H:i', $upload['crdate']));
-            if ($file === null || !$this->isInFolder($file, $upload['folder'])) {
+            if ($file === null || !UploadFolder::containsFile($upload['folder'], $file)) {
                 // Deleted or moved out of the upload folder in the meantime: no longer tracked, never deleted
                 $io->writeln(($file === null ? 'Already deleted: ' : 'Moved, no longer tracked: ') . $line, OutputInterface::VERBOSITY_VERBOSE);
                 if (!$dryRun) {
@@ -177,19 +177,6 @@ final class CleanupCommand extends Command
         }
 
         return !$file->isDeleted() && $file->exists() ? $file : null;
-    }
-
-    /**
-     * Whether the file is still in the upload folder it was uploaded to (combined identifier, e.g. "1:/form_uploads/").
-     */
-    private function isInFolder(File $file, string $folder): bool
-    {
-        [$storageUid, $identifier] = array_pad(explode(':', $folder, 2), 2, '');
-        $identifier = '/' . trim($identifier, '/') . '/';
-
-        return $identifier !== '//'
-            && (int)$storageUid === $file->getStorage()->getUid()
-            && str_starts_with($file->getIdentifier(), $identifier);
     }
 
     /**

@@ -71,8 +71,10 @@ configured in the :ref:`extension settings <configuration-extension>`.
 The folder is created with the first upload if it does not exist. You can also
 create it in the file list module beforehand.
 
-The storage must be **public**, **local** and **writable** (storage record
-option "Is writable"), and the web server must be able to write into it. Otherwise every upload fails with the message that the
+The storage must be **local** and **writable** (storage record option "Is
+writable"), and the web server must be able to write into it. In a storage
+that is not public, TYPO3 delivers the images with signed links (see
+:ref:`administration-protected-storage`). Otherwise every upload fails with the message that the
 upload directory is not available; the reason is written to the TYPO3 log.
 
 ..  _installation-login:
