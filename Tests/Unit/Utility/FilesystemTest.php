@@ -83,7 +83,7 @@ final class FilesystemTest extends UnitTestCase
      */
     private function createFolder(string $driverType, array $configuration, string $identifier): Folder
     {
-        $storage = $this->createMock(ResourceStorage::class);
+        $storage = self::createStub(ResourceStorage::class);
         $storage->method('getDriverType')->willReturn($driverType);
         $storage->method('getConfiguration')->willReturn($configuration);
 
