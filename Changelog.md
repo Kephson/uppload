@@ -3,7 +3,9 @@
 All notable changes to this extension. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] – unreleased
+## [Unreleased]
+
+## [2.0.0] – 2026-12-15
 
 Version for TYPO3 13.4 LTS and Powermail 13. The upload endpoint, the security checks and the field partial were
 rewritten, so please read the breaking changes before updating.
