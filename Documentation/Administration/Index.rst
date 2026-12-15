@@ -38,8 +38,15 @@ Upload token and rate limit
 Uploads are only accepted with a signed token that is rendered into the form.
 The token is bound to the frontend user (or to "not logged in") and is valid
 for 24 hours. This blocks uploads from other websites in the name of a
-logged-in user (cross-site request forgery) and scripts that post files to the
-endpoint without loading the form.
+logged-in user (cross-site request forgery).
+
+The token is no protection against scripts or bots: any client can load the
+form or request a token for its own session from ``?uppload=token``. Uploads
+are limited by the login requirement
+(:confval:`frontend_user_required <uppload-frontend-user-required>`,
+:confval:`frontend_user_groups <uppload-frontend-user-groups>`) and the rate
+limit. With anonymous uploads, the rate limit per IP address is the only
+limit.
 
 If the token from the form is rejected (expired, or the form was cached for
 another frontend user), the upload dialog requests a new token for the current

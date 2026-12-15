@@ -18,8 +18,11 @@ use TYPO3\CMS\Core\Crypto\HashService;
  *
  * The token is rendered into the form (partial) and sent by the JavaScript in the header "X-Uppload-Token". It is
  * signed with the TYPO3 encryption key, bound to the frontend user (0 for visitors who are not logged in) and expires
- * after LIFETIME seconds. Requests without a valid token (CSRF from other sites, scripts posting directly to the
- * endpoint) are rejected.
+ * after LIFETIME seconds. Requests without a valid token are rejected: other websites can not upload in the name of a
+ * logged-in user (CSRF), because they can neither read the form nor the token endpoint (same-origin policy).
+ *
+ * It is no protection against scripts: any client can load the form or request a token with "?uppload=token" for
+ * its own session. Abuse is limited by the login requirement, "frontend_user_groups" and the rate limit.
  *
  * Format: "<expires>.<hmac>"
  */
