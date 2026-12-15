@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Documentation on [docs.typo3.org](https://docs.typo3.org/p/ehaerer/uppload/main/en-us/).
+
 ## [2.0.0] – 2026-12-15
 
 Version for TYPO3 13.4 LTS and Powermail 13. The upload endpoint, the security checks and the field partial were
