@@ -61,15 +61,14 @@ final class UploadRequest
     }
 
     /**
-     * File name with only the characters [a-zA-Z0-9_.]; a generated name if the client sent none.
+     * File name with only the characters [a-zA-Z0-9_.] and without leading dots (web servers deny access to dot files);
+     * a generated name if nothing is left.
      */
     public static function sanitizeFileName(string $fileName): string
     {
-        if ($fileName === '') {
-            $fileName = uniqid('file_', true);
-        }
+        $fileName = ltrim((string)preg_replace('#[^\w._]+#', '_', $fileName), '.');
 
-        return (string)preg_replace('#[^\w._]+#', '_', $fileName);
+        return $fileName !== '' ? $fileName : str_replace('.', '_', uniqid('file_', true));
     }
 
     /**

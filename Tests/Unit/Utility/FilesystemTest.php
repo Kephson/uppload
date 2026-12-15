@@ -69,6 +69,14 @@ final class FilesystemTest extends UnitTestCase
     }
 
     #[Test]
+    public function getRandomFileNameKeepsTheLowerCaseExtension(): void
+    {
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}\.png$/', Filesystem::getRandomFileName('My_Photo.PNG'));
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', Filesystem::getRandomFileName('no_extension'));
+        self::assertNotSame(Filesystem::getRandomFileName('a.jpg'), Filesystem::getRandomFileName('a.jpg'));
+    }
+
+    #[Test]
     public function getRandomDirNameReturnsLettersAndDigitsOfTheRequestedLength(): void
     {
         $first = Filesystem::getRandomDirName(20);

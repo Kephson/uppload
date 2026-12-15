@@ -115,15 +115,19 @@ Error response
             -   500
             -   Unexpected error; details are only written to the TYPO3 log
 
-File names are reduced to the characters ``a-z``, ``A-Z``, ``0-9``, ``_`` and
-``.``. The validated file is added to the upload folder with the file
+The file name sent by the browser is reduced to the characters ``a-z``,
+``A-Z``, ``0-9``, ``_`` and ``.`` (without leading dots) and used to check the
+file extension. The file is stored with a random name (32 hexadecimal
+characters and the extension, :confval:`random_file_name
+<uppload-random-file-name>`) or, if that setting is disabled, with this
+name. The validated file is added to the upload folder with the file
 abstraction layer (:php:`ResourceStorage::addFile()`): it is indexed in
 ``sys_file`` (with metadata such as width and height), and the FAL events
 :php:`BeforeFileAddedEvent` and :php:`AfterFileAddedEvent` (and
 :php:`AfterFolderAddedEvent` for the random folder of
 :confval:`obscure_dir <uppload-obscure-dir>`) are dispatched, for example for
 image optimisation. If a file with the same name exists, a number is appended,
-for example ``image_01.png``.
+for example ``image_01.png`` (only with the original file names).
 
 ..  _developer-session:
 

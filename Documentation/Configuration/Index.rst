@@ -94,6 +94,22 @@ apply to all sites of the installation.
     with an extension without known MIME types are always rejected. Keep it
     enabled.
 
+..  confval:: random_file_name
+    :name: uppload-random-file-name
+    :type: boolean
+    :default: 1
+
+    Store every image with a random file name of 32 hexadecimal characters
+    and its file extension, for example
+    :file:`fileadmin/form_uploads/3f9c0e5b7a2d4c1e8f6a9b0c2d4e6f8a.png`. The
+    upload folder is public: random names make sure that the URLs of uploaded
+    images (often personal data) can not be guessed. Keep it enabled.
+
+    If disabled, the file name sent by the browser is kept (reduced to the
+    characters ``a-z``, ``A-Z``, ``0-9``, ``_`` and ``.``, without leading
+    dots); an existing name gets a number appended, for example
+    ``image_01.png``. Such URLs are easy to guess.
+
 ..  confval:: obscure_dir
     :name: uppload-obscure-dir
     :type: boolean
@@ -101,8 +117,9 @@ apply to all sites of the installation.
 
     Store every image in its own subfolder with a random name of 20
     characters, for example
-    :file:`fileadmin/form_uploads/Nhok4I8Be3FVZj4lpcKa/image.png`. This makes
-    the URLs of uploaded images hard to guess.
+    :file:`fileadmin/form_uploads/Nhok4I8Be3FVZj4lpcKa/image.png`. Not needed
+    with :confval:`random_file_name <uppload-random-file-name>`; it makes the
+    URLs hard to guess if the original file names are kept.
 
 ..  confval:: max_file_size
     :name: uppload-max-file-size

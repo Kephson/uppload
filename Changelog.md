@@ -72,6 +72,9 @@ rewritten, so please read the breaking changes before updating.
   without known MIME types are rejected while `check_mime` is enabled.
 - File types that can contain active content (SVG, HTML, XML, JavaScript) are always rejected.
 - Uploads require a valid upload token and are rate limited.
+- Uploaded files get a random file name by default (new setting `random_file_name`), so the public URLs of uploaded
+  images can not be guessed. File names sent by the browser lose leading dots (dot files are blocked by web servers and
+  were never removed by the cleanup).
 - Rejected upload requests no longer create a frontend session (the error was stored in the session of every request,
   also without upload token and before the rate limit).
 

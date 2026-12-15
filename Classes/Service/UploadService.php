@@ -317,7 +317,8 @@ final class UploadService
     /**
      * Add the validated file to the folder via FAL (file is indexed, FAL events are dispatched) and return its URL.
      *
-     * An existing file name gets a number appended (FAL DuplicationBehavior::RENAME).
+     * The file gets a random name (setting "random_file_name") or the sanitized client file name; an existing file name
+     * gets a number appended (FAL DuplicationBehavior::RENAME).
      *
      * @param string $temporaryPath Local file with the validated content (moved into the storage)
      */
@@ -327,7 +328,9 @@ final class UploadService
             $file = $targetFolder->getStorage()->addFile(
                 $temporaryPath,
                 $targetFolder,
-                $request->fileName,
+                $this->extensionSettings->isRandomFileNameEnabled()
+                    ? Filesystem::getRandomFileName($request->fileName)
+                    : $request->fileName,
                 DuplicationBehavior::RENAME
             );
         } catch (ResultException $exception) {

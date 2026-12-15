@@ -46,6 +46,7 @@ final class UploadTest extends FunctionalTestCase
                 'save_session' => '1',
                 'file_extensions' => 'jpg,png,jpeg',
                 'check_mime' => '1',
+                'random_file_name' => '1',
                 'obscure_dir' => '0',
                 'max_file_size' => '10240',
                 'max_image_width' => '2000',
@@ -140,8 +141,26 @@ final class UploadTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function imageGetsARandomFileNameByDefault(): void
+    {
+        $frontendUser = $this->createFrontendUser();
+        $request = $this->createRequest('POST', $this->createImageFile('my photo.png'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $frontendUser);
+
+        $response = $this->process($request);
+        $json = $this->getJson($response);
+
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        self::assertMatchesRegularExpression('#^/fileadmin/form_uploads/[0-9a-f]{32}\.png$#', $json['url']);
+        self::assertFileExists($this->instancePath . $json['url']);
+        self::assertSame([$json['url']], $frontendUser->getSessionData(UploadSession::KEY_FILES));
+    }
+
+    #[Test]
     public function imageOfLoggedInUserIsAddedToTheUploadFolderAndSession(): void
     {
+        // keep the client file name
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['uppload']['random_file_name'] = '0';
         $frontendUser = $this->createFrontendUser();
         $request = $this->createRequest('POST', $this->createImageFile('my photo.png'), $this->createToken(self::FRONTEND_USER_ID))
             ->withAttribute('frontend.user', $frontendUser);

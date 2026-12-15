@@ -22,8 +22,8 @@ public upload folder.
 
 Only disable the setting if anonymous uploads are really needed. Then
 
-*   enable :confval:`obscure_dir <uppload-obscure-dir>`, so that the URLs of
-    uploaded images are hard to guess,
+*   keep :confval:`random_file_name <uppload-random-file-name>` enabled, so
+    that the URLs of uploaded images can not be guessed,
 *   keep the :confval:`rate_limit <uppload-rate-limit>` low,
 *   monitor the size of the upload folder.
 

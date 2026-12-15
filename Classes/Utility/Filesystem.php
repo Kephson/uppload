@@ -12,6 +12,7 @@ namespace EHAERER\Uppload\Utility;
  */
 
 use EHAERER\Uppload\Exception\InvalidArgument\InvalidUploadDirectoryException;
+use Random\RandomException;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -52,6 +53,18 @@ final class Filesystem
         }
 
         return rtrim(PathUtility::getCanonicalPath(rtrim($basePath, '/') . '/' . ltrim($folder->getIdentifier(), '/')), '/');
+    }
+
+    /**
+     * Random file name with the (lower case) extension of the given file name, e.g. "3f9c…a1.png" (32 hex characters,
+     * 128 bits): URLs of uploaded files can not be guessed.
+     * @throws RandomException
+     */
+    public static function getRandomFileName(string $fileName): string
+    {
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        return bin2hex(random_bytes(16)) . ($extension !== '' ? '.' . $extension : '');
     }
 
     /**

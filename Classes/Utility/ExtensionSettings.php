@@ -106,6 +106,16 @@ final class ExtensionSettings
     /**
      * Maximum file size in bytes (setting "max_file_size" in KB). 0 = no own limit.
      */
+    /**
+     * Whether uploaded files get a random name (default) instead of the sanitized client file name.
+     */
+    public function isRandomFileNameEnabled(): bool
+    {
+        $settings = $this->getAll();
+
+        return (bool)($settings['random_file_name'] ?? true);
+    }
+
     public function getMaxFileSize(): int
     {
         $settings = $this->getAll();
