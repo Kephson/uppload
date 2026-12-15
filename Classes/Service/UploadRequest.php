@@ -105,6 +105,20 @@ final class UploadRequest
         return (int)($this->frontendUser?->user['uid'] ?? 0);
     }
 
+    /**
+     * Uids of the frontend user groups of the logged-in user (empty if nobody is logged in).
+     *
+     * @return int[]
+     */
+    public function getFrontendUserGroupIds(): array
+    {
+        if (!$this->isFrontendUserLoggedIn()) {
+            return [];
+        }
+
+        return array_map('intval', array_keys($this->frontendUser->userGroups ?? []));
+    }
+
     public function isFrontendUserLoggedIn(): bool
     {
         return $this->getFrontendUserId() > 0;

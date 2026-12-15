@@ -15,6 +15,9 @@
 			<trans-unit id="login_required" xml:space="preserve">
 				<source>Please log in to upload an image.</source>
 			</trans-unit>
+			<trans-unit id="upload_not_allowed" xml:space="preserve">
+				<source>You are not allowed to upload images.</source>
+			</trans-unit>
 			<trans-unit id="dialog_language" translate="no" xml:space="preserve">
 				<note>Technical value, not a label: language code of the upload dialog texts (key of LANGUAGES in Resources/Private/JavaScript/simple.js).</note>
 				<source>en</source>

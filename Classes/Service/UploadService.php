@@ -12,6 +12,7 @@ namespace EHAERER\Uppload\Service;
  */
 
 use EHAERER\Uppload\Exception\AuthenticationException;
+use EHAERER\Uppload\Exception\AuthorizationException;
 use EHAERER\Uppload\Exception\InvalidArgument;
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\RateLimiter\CacheStorage;
@@ -48,7 +49,7 @@ final class UploadService
     /**
      * New upload token for the frontend user of the request.
      *
-     * @throws AuthenticationException if a login is required and nobody is logged in
+     * @throws AuthenticationException|AuthorizationException if the user may not upload
      */
     public function createToken(UploadRequest $request): string
     {
@@ -60,7 +61,8 @@ final class UploadService
     /**
      * Upload the file of the request and return its public URL.
      *
-     * @throws InvalidArgumentException|AuthenticationException
+     * @throws InvalidArgumentException|AuthenticationException|AuthorizationException
+     * @throws InsufficientFolderAccessPermissionsException
      */
     public function upload(UploadRequest $request): string
     {
@@ -97,13 +99,21 @@ final class UploadService
     }
 
     /**
-     * @throws AuthenticationException
+     * The user may upload: logged in if required, member of an allowed group if groups are configured.
+     *
+     * @throws AuthenticationException if a login is required and nobody is logged in
+     * @throws AuthorizationException if the logged-in user is not member of an allowed group
      */
     private function assertFrontendUser(UploadRequest $request): void
     {
-        if ($this->extensionSettings->isFrontendUserRequired() && !$request->isFrontendUserLoggedIn()) {
+        if ($this->extensionSettings->isUploadAllowed($request->isFrontendUserLoggedIn(), $request->getFrontendUserGroupIds())) {
+            return;
+        }
+        if (!$request->isFrontendUserLoggedIn()) {
             throw new AuthenticationException('TYPO3 user session invalid.', 2275184029);
         }
+
+        throw new AuthorizationException('Frontend user is not member of a group that may upload.', 2275184030);
     }
 
     /**

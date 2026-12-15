@@ -32,6 +32,21 @@ apply to all sites of the installation.
     anyone can store files in the public upload folder, see
     :ref:`administration-security`.
 
+..  confval:: frontend_user_groups
+    :name: uppload-frontend-user-groups
+    :type: string
+    :default: (empty)
+
+    Comma-separated uids of frontend user groups, for example ``3,5``. If set,
+    only logged-in members of one of these groups may upload images, also if
+    :confval:`frontend_user_required <uppload-frontend-user-required>` is
+    disabled. Other logged-in users get HTTP 403 and see the hint "You are not
+    allowed to upload images." instead of the upload button.
+
+    Empty: every logged-in frontend user may upload (in installations with
+    several sites or a public registration, these are all users of all
+    sites).
+
 ..  confval:: upload_path
     :name: uppload-upload-path
     :type: string

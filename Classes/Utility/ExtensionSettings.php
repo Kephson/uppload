@@ -14,6 +14,7 @@ namespace EHAERER\Uppload\Utility;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Access to the extension settings shared by the upload middleware and the frontend.
@@ -66,6 +67,19 @@ final class ExtensionSettings
      * Whether uploaded file URLs are stored in the frontend user session. Defaults to true if the
      * setting is missing. Required to validate image upload fields on form submit.
      */
+    /**
+     * Uids of the frontend user groups that may upload (setting "frontend_user_groups"); empty = no restriction.
+     *
+     * @return int[]
+     */
+    public function getFrontendUserGroups(): array
+    {
+        $settings = $this->getAll();
+        $groups = GeneralUtility::intExplode(',', (string)($settings['frontend_user_groups'] ?? ''), true);
+
+        return array_values(array_unique(array_filter($groups, static fn(int $uid): bool => $uid > 0)));
+    }
+
     public function isSaveSessionEnabled(): bool
     {
         $settings = $this->getAll();
@@ -160,10 +174,27 @@ final class ExtensionSettings
      */
     public function isUploadAllowedForCurrentUser(): bool
     {
-        if (!$this->isFrontendUserRequired()) {
-            return true;
+        $groupIds = $this->context->getPropertyFromAspect('frontend.user', 'groupIds', []);
+
+        return $this->isUploadAllowed(
+            (bool)$this->context->getPropertyFromAspect('frontend.user', 'isLoggedIn', false),
+            is_array($groupIds) ? array_map('intval', $groupIds) : []
+        );
+    }
+
+    /**
+     * Whether a frontend user may upload: with configured groups only logged-in members of one of them, otherwise
+     * every logged-in user and, if no login is required, also visitors.
+     *
+     * @param int[] $groupIds Uids of the frontend user groups of the user
+     */
+    public function isUploadAllowed(bool $isLoggedIn, array $groupIds): bool
+    {
+        $allowedGroups = $this->getFrontendUserGroups();
+        if ($allowedGroups !== []) {
+            return $isLoggedIn && array_intersect($allowedGroups, $groupIds) !== [];
         }
 
-        return (bool)$this->context->getPropertyFromAspect('frontend.user', 'isLoggedIn', false);
+        return $isLoggedIn || !$this->isFrontendUserRequired();
     }
 }

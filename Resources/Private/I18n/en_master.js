@@ -9,6 +9,7 @@ export const en_master = {
   errors: {
     ...en.errors,
     uppload_authentication: "Please log in to upload files",
+    uppload_authorization: "You are not allowed to upload files",
     uppload_invalid_argument: "The upload request is invalid",
     uppload_invalid_configuration: "The upload is not configured correctly",
     uppload_invalid_file_extension: "This file type is not allowed",

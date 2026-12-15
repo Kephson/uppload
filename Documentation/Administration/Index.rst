@@ -20,6 +20,11 @@ By default only logged-in frontend users can upload images
 intentional: without login, every visitor of the form can store files in the
 public upload folder.
 
+With a login, every frontend user of the installation may upload, in
+installations with several sites or a public registration also users who
+should not. Restrict uploads to frontend user groups with
+:confval:`frontend_user_groups <uppload-frontend-user-groups>`.
+
 Only disable the setting if anonymous uploads are really needed. Then
 
 *   keep :confval:`random_file_name <uppload-random-file-name>` enabled, so

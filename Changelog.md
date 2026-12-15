@@ -34,6 +34,8 @@ rewritten, so please read the breaking changes before updating.
 - Settings `max_file_size`, `max_image_width`, `max_image_height` and `rate_limit`, checked on the server and passed
   to the upload dialog.
 - Upload token endpoint `?uppload=token` and rate limiting per frontend user or IP address (HTTP 429).
+- Setting `frontend_user_groups`: restrict uploads to members of frontend user groups (HTTP 403 `authorization` and a
+  hint in the form for other users).
 - Console command `uppload:cleanup` to delete uploads that are not referenced by stored Powermail mails.
 - The upload dialog offers the image types of the setting `file_extensions` and converts images to an allowed format
   (JPEG, WebP or PNG) before the upload.

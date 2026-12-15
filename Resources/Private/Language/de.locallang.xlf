@@ -19,6 +19,10 @@
 				<source>Please log in to upload an image.</source>
 				<target>Bitte melden Sie sich an, um ein Bild hochzuladen.</target>
 			</trans-unit>
+			<trans-unit id="upload_not_allowed" xml:space="preserve">
+				<source>You are not allowed to upload images.</source>
+				<target>Sie sind nicht berechtigt, Bilder hochzuladen.</target>
+			</trans-unit>
 			<trans-unit id="dialog_language" translate="no" xml:space="preserve">
 				<note>Technical value, not a label: language code of the upload dialog texts (key of LANGUAGES in Resources/Private/JavaScript/simple.js).</note>
 				<source>en</source>

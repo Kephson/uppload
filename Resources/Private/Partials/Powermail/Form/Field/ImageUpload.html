@@ -26,12 +26,18 @@
         </div>
     </f:then>
     <f:else>
-        <f:comment>Login required (extension setting "frontend_user_required") and no frontend user logged in: no upload widget</f:comment>
+        <f:comment>
+            Upload not allowed (extension settings "frontend_user_required" / "frontend_user_groups"): no upload widget,
+            a login hint for visitors, a "not allowed" hint for logged-in users who are not member of an allowed group
+        </f:comment>
         <div class="powermail_uppload_login_required powermail_fieldwrap powermail_fieldwrap_type_input powermail_fieldwrap_{field.marker} {field.css} {settings.styles.framework.fieldAndLabelWrappingClasses}">
             <f:render section="Label" arguments="{field: field, settings: settings}" />
 
             <div class="{settings.styles.framework.fieldWrappingClasses}">
-                <p class="uppload-login-required"><f:translate key="login_required" extensionName="uppload" /></p>
+                <f:security.ifAuthenticated>
+                    <f:then><p class="uppload-not-allowed"><f:translate key="upload_not_allowed" extensionName="uppload" /></p></f:then>
+                    <f:else><p class="uppload-login-required"><f:translate key="login_required" extensionName="uppload" /></p></f:else>
+                </f:security.ifAuthenticated>
                 <f:render section="HiddenField" arguments="{_all}" />
             </div>
         </div>

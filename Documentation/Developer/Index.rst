@@ -38,7 +38,9 @@ New upload token
         }
 
     If a login is required and nobody is logged in, the answer is HTTP 403
-    with ``messageKey`` ``authentication``; other methods get HTTP 405. The
+    with ``messageKey`` ``authentication``; a logged-in user who is not member
+    of a group of :confval:`frontend_user_groups <uppload-frontend-user-groups>`
+    gets HTTP 403 with ``authorization``; other methods get HTTP 405. The
     JavaScript requests a new token only if an upload is rejected with
     ``invalid_request_token`` and then repeats the upload once. Other websites
     can not read the response (same-origin policy).
@@ -89,6 +91,10 @@ Error response
         *   -   ``authentication``
             -   403
             -   No frontend user logged in, but login is required
+        *   -   ``authorization``
+            -   403
+            -   Frontend user is not member of a group of
+                :confval:`frontend_user_groups <uppload-frontend-user-groups>`
         *   -   ``invalid_argument``
             -   400 / 405
             -   No file, PHP upload error, wrong HTTP method

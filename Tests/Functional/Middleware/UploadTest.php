@@ -42,6 +42,7 @@ final class UploadTest extends FunctionalTestCase
         'EXTENSIONS' => [
             'uppload' => [
                 'frontend_user_required' => '1',
+                'frontend_user_groups' => '',
                 'upload_path' => '1:form_uploads',
                 'save_session' => '1',
                 'file_extensions' => 'jpg,png,jpeg',
@@ -116,6 +117,37 @@ final class UploadTest extends FunctionalTestCase
         self::assertSame(403, $response->getStatusCode());
         self::assertSame('authentication', $this->getJson($response)['error']['messageKey']);
         self::assertDirectoryDoesNotExist($this->instancePath . '/fileadmin/form_uploads');
+    }
+
+    #[Test]
+    public function uploadIsRestrictedToTheConfiguredFrontendUserGroups(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['uppload']['frontend_user_groups'] = '5';
+        $member = $this->createRequest('POST', $this->createImageFile('photo.png'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $this->createFrontendUser(groupIds: [3, 5]));
+        $otherUser = $this->createRequest('POST', $this->createImageFile('photo.png'), $this->createToken(self::FRONTEND_USER_ID))
+            ->withAttribute('frontend.user', $this->createFrontendUser(groupIds: [3]));
+
+        $response = $this->process($otherUser);
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('authorization', $this->getJson($response)['error']['messageKey']);
+
+        $response = $this->process($member);
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+    }
+
+    #[Test]
+    public function tokenRequestOfUserNotInAnAllowedGroupIsRejected(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['uppload']['frontend_user_groups'] = '5';
+        $request = (new ServerRequest('https://example.com/?uppload=token', 'GET'))
+            ->withQueryParams(['uppload' => 'token'])
+            ->withAttribute('frontend.user', $this->createFrontendUser(groupIds: [3]));
+
+        $response = $this->process($request);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('authorization', $this->getJson($response)['error']['messageKey']);
     }
 
     #[Test]
@@ -255,12 +287,15 @@ final class UploadTest extends FunctionalTestCase
 
     /**
      * Frontend user authentication with a new session; $userId 0 = visitor who is not logged in.
+     *
+     * @param list<int> $groupIds Uids of the frontend user groups of the user
      */
-    private function createFrontendUser(int $userId = self::FRONTEND_USER_ID): FrontendUserAuthentication
+    private function createFrontendUser(int $userId = self::FRONTEND_USER_ID, array $groupIds = [1]): FrontendUserAuthentication
     {
         $frontendUser = new FrontendUserAuthentication();
         $frontendUser->initializeUserSessionManager();
         $frontendUser->user = $userId > 0 ? ['uid' => $userId, 'username' => 'tester'] : null;
+        $frontendUser->userGroups = $userId > 0 ? array_fill_keys($groupIds, []) : [];
         $session = new \ReflectionProperty($frontendUser, 'userSession');
         $session->setValue($frontendUser, UserSession::createNonFixated(bin2hex(random_bytes(16))));
 

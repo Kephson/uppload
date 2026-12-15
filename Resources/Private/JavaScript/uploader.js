@@ -11,6 +11,7 @@
  */
 const SERVER_ERROR_KEYS = [
   'authentication',
+  'authorization',
   'invalid_argument',
   'invalid_configuration',
   'invalid_file_extension',

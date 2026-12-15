@@ -12,6 +12,7 @@ namespace EHAERER\Uppload\Middleware;
  */
 
 use EHAERER\Uppload\Exception\AuthenticationException;
+use EHAERER\Uppload\Exception\AuthorizationException;
 use EHAERER\Uppload\Exception\InvalidArgument;
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\Service\UploadRequest;
@@ -146,6 +147,7 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
     {
         return match (true) {
             $exception instanceof AuthenticationException,
+            $exception instanceof AuthorizationException,
             $exception instanceof InvalidArgument\InvalidRequestTokenException => 403,
             $exception instanceof InvalidArgument\RateLimitExceededException => 429,
             $exception instanceof InvalidArgument\InvalidFileExtensionException,
@@ -168,7 +170,10 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     private function getErrorPayload(\Throwable $exception, ?UploadRequest $uploadRequest): array
     {
-        if ($exception instanceof InvalidArgumentException || $exception instanceof AuthenticationException) {
+        if ($exception instanceof InvalidArgumentException
+            || $exception instanceof AuthenticationException
+            || $exception instanceof AuthorizationException
+        ) {
             $className = str_replace('Exception', '', get_class($exception));
             $key = GeneralUtility::camelCaseToLowerCaseUnderscored(substr($className, strrpos($className, '\\') + 1));
             $message = $exception->getMessage();
