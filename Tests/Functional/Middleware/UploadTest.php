@@ -209,6 +209,14 @@ final class UploadTest extends FunctionalTestCase
         $row = $this->getConnectionPool()->getConnectionForTable('sys_file')
             ->select(['identifier'], 'sys_file', ['storage' => 1, 'name' => 'my_photo.png'])->fetchAssociative();
         self::assertSame('/form_uploads/my_photo.png', $row['identifier'] ?? null);
+        // tracked for the cleanup command, not submitted yet
+        $upload = $this->getConnectionPool()->getConnectionForTable('tx_uppload_upload')
+            ->select(['file', 'folder', 'url', 'submitted', 'mail'], 'tx_uppload_upload', [])->fetchAllAssociative();
+        self::assertCount(1, $upload);
+        self::assertSame($json['url'], $upload[0]['url']);
+        self::assertSame('1:/form_uploads/', $upload[0]['folder']);
+        self::assertSame(0, (int)$upload[0]['submitted']);
+        self::assertGreaterThan(0, (int)$upload[0]['file']);
     }
 
     #[Test]
@@ -226,6 +234,7 @@ final class UploadTest extends FunctionalTestCase
         // rejected by the check of the extension in the temporary location (2244399629 would be the TYPO3 core check in FAL)
         self::assertSame(2244399627, $this->getJson($response)['error']['code']);
         self::assertFileDoesNotExist($this->instancePath . '/fileadmin/form_uploads/fake.png');
+        self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('tx_uppload_upload')->count('*', 'tx_uppload_upload', []));
     }
 
     #[Test]

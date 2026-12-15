@@ -23,7 +23,11 @@ Run the following command within your Composer based TYPO3 project:
 
 ```
 composer require ehaerer/uppload
+vendor/bin/typo3 extension:setup
 ```
+
+`extension:setup` creates the database table `tx_uppload_upload` (or use "Analyze Database Structure" in the
+maintenance module). Run it after updates as well.
 
 #### Installation as extension from TYPO3 Extension Repository (TER) - not recommended
 
@@ -70,16 +74,22 @@ Admin Tools > Settings > Extension Configuration > uppload
 
 ### 4.2 Cleanup of unused uploads
 
-The console command `uppload:cleanup` deletes files in the upload folder that are not referenced by a stored
-(not deleted) Powermail mail and are older than `--min-age` days (default 2), plus empty subfolders.
-Use `--dry-run` to list the files first. Run it with the scheduler task "Execute console commands" or a cron job.
+Every upload is tracked in the table `tx_uppload_upload` (uploaded when, submitted with a form, stored Powermail mail).
+The console command `uppload:cleanup` deletes images that are no longer needed, plus empty subfolders:
 
-Only use it if Powermail stores the mails in the database: images of forms that only send mails are not referenced
-anywhere and would be deleted.
+| Option | Deletes |
+|--------|---------|
+| (none) | images never submitted with a form, older than `--min-age` days (default 2) |
+| `--without-mail` | also submitted images without a stored (not deleted) Powermail mail |
+| `--max-age=<days>` | every image older than the given days, also of stored mails (retention period; default 0 = never) |
+| `--untracked` | also untracked files in the upload folder (e.g. uploaded before 2.0.0) not referenced by a stored mail |
+| `--dry-run` | nothing, only lists the files |
+
+Run it with the scheduler task "Execute console commands" or a cron job.
 
 ```bash
 vendor/bin/typo3 uppload:cleanup --dry-run
-vendor/bin/typo3 uppload:cleanup --min-age=7
+vendor/bin/typo3 uppload:cleanup --without-mail --max-age=90
 ```
 
 ### 4.3 Changelog

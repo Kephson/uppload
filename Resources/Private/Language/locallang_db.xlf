@@ -6,6 +6,27 @@
 			<trans-unit id="tx_powermail_domain_model_field.type.imageUpload.description" xml:space="preserve">
 				<source>Image upload: by default only logged-in frontend users can upload images (extension setting "Frontend user required"). Place this form on an access-restricted page or adjust the setting in Admin Tools &gt; Settings &gt; Extension Configuration &gt; uppload. Anonymous visitors otherwise get an error message when uploading.</source>
 			</trans-unit>
+			<trans-unit id="tx_uppload_upload" xml:space="preserve">
+				<source>Uploaded image (uppload)</source>
+			</trans-unit>
+			<trans-unit id="tx_uppload_upload.file" xml:space="preserve">
+				<source>File</source>
+			</trans-unit>
+			<trans-unit id="tx_uppload_upload.folder" xml:space="preserve">
+				<source>Upload folder</source>
+			</trans-unit>
+			<trans-unit id="tx_uppload_upload.url" xml:space="preserve">
+				<source>URL</source>
+			</trans-unit>
+			<trans-unit id="tx_uppload_upload.url_hash" xml:space="preserve">
+				<source>URL hash</source>
+			</trans-unit>
+			<trans-unit id="tx_uppload_upload.submitted" xml:space="preserve">
+				<source>Submitted with a form</source>
+			</trans-unit>
+			<trans-unit id="tx_uppload_upload.mail" xml:space="preserve">
+				<source>Powermail mail</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

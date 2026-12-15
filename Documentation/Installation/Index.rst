@@ -14,6 +14,11 @@ Install the extension with Composer (recommended):
 ..  code-block:: bash
 
     composer require ehaerer/uppload
+    vendor/bin/typo3 extension:setup
+
+``extension:setup`` creates the database table of the extension (or use
+:guilabel:`Admin Tools > Maintenance > Analyze Database Structure`). Run it
+after updates of the extension as well.
 
 In a legacy installation without Composer, download the extension from the
 `TYPO3 Extension Repository <https://extensions.typo3.org/extension/uppload>`__

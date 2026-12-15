@@ -130,40 +130,68 @@ Uploaded images are not deleted automatically:
 *   images of forms that were never submitted stay in the upload folder,
 *   images stay when mails are deleted in the Powermail module.
 
-The console command ``uppload:cleanup`` deletes files in the upload folder
-that are not referenced by a stored Powermail mail:
+Every upload is tracked in the table ``tx_uppload_upload``: when it was
+uploaded, whether it was submitted with a form, and with which Powermail mail
+if the mail was stored in the database. The console command
+``uppload:cleanup`` uses this information to delete images that are no longer
+needed:
 
 ..  code-block:: bash
 
     # list the files that would be deleted
     vendor/bin/typo3 uppload:cleanup --dry-run
 
-    # delete unreferenced files older than 7 days
-    vendor/bin/typo3 uppload:cleanup --min-age=7
+    # delete images of forms that were never submitted (older than 2 days)
+    vendor/bin/typo3 uppload:cleanup
 
-A file is referenced if an answer of a mail that is not deleted contains its
-URL. Answers of hidden mails (for example double opt-in not confirmed yet)
-count as well. The command
+    # also delete submitted images without a stored mail
+    vendor/bin/typo3 uppload:cleanup --without-mail
 
-*   only deletes files older than ``--min-age`` days (default ``2``), so images
-    of forms that are filled in at the moment are kept,
+    # also delete every image older than 90 days
+    vendor/bin/typo3 uppload:cleanup --max-age=90
+
+..  list-table::
+    :header-rows: 1
+    :widths: 25 75
+
+    *   -   Option
+        -   Deletes
+    *   -   (none)
+        -   Images that were never submitted with a form and are older than
+            ``--min-age`` days (default ``2``, so images of forms that are
+            filled in at the moment are kept). Images of submitted forms are
+            kept, also if the form only sends mails: the mail links to them.
+    *   -   ``--without-mail``
+        -   Also submitted images that no stored mail references: the form
+            does not store mails in the database, or the mail was deleted in
+            the Powermail module. Hidden mails (for example double opt-in not
+            confirmed yet) count as stored. Links in sent mails lead nowhere
+            then.
+    *   -   ``--max-age=<days>``
+        -   Every image older than the given number of days, also of stored
+            mails (retention period). ``0`` (default) = never. Links in sent
+            mails and images in the Powermail module lead nowhere then.
+    *   -   ``--untracked``
+        -   Also files in the upload folder that are not tracked, for example
+            uploaded before the tracking was added, and that are not referenced
+            by an answer of a stored mail (URL path match), older than
+            ``--min-age`` days.
+    *   -   ``--dry-run``
+        -   Nothing, only lists the files.
+
+The command also
+
 *   deletes empty subfolders (for example random folders of
     :confval:`obscure_dir <uppload-obscure-dir>`),
+*   never deletes images that were moved out of the upload folder (for example
+    in the file list module) and stops tracking them,
+*   removes the tracking of images that were deleted in the meantime,
 *   never touches hidden files and folders like ``.htaccess`` and the folders
-    ``_processed_`` and ``_temp_``,
-*   does nothing if the upload folder does not exist.
+    ``_processed_`` and ``_temp_`` (option ``--untracked``).
 
-Run it regularly with the scheduler task "Execute console commands" or a cron
-job.
-
-..  warning::
-
-    Only use the command if Powermail stores the mails in the database (form
-    setting "Store mails in database", TypoScript
-    ``plugin.tx_powermail.settings.setup.db.enable = 1``). If a form only
-    sends mails, its images are not referenced anywhere and are deleted; the
-    links in the sent mails then lead nowhere. The upload folder is shared by
-    all forms. Check the result with ``--dry-run`` first.
+Run it regularly with the scheduler task "Execute console commands" (options
+in the field "Options") or a cron job. Check the result with ``--dry-run``
+first.
 
 Uploaded files are indexed in the TYPO3 file abstraction layer (FAL) and are
 listed with their metadata in the file list module. The cleanup command

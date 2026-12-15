@@ -36,7 +36,10 @@ rewritten, so please read the breaking changes before updating.
 - Upload token endpoint `?uppload=token` and rate limiting per frontend user or IP address (HTTP 429).
 - Setting `frontend_user_groups`: restrict uploads to members of frontend user groups (HTTP 403 `authorization` and a
   hint in the form for other users).
-- Console command `uppload:cleanup` to delete uploads that are not referenced by stored Powermail mails.
+- Uploads are tracked in the table `tx_uppload_upload` (submitted with a form, stored Powermail mail).
+- Console command `uppload:cleanup` to delete uploads of forms that were never submitted, and optionally submitted
+  uploads without a stored Powermail mail (`--without-mail`), all uploads older than a retention period (`--max-age`)
+  and untracked files (`--untracked`).
 - The upload dialog offers the image types of the setting `file_extensions` and converts images to an allowed format
   (JPEG, WebP or PNG) before the upload.
 - The language of the upload dialog (English or German) follows the site language; translated error messages, login

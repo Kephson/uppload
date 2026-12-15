@@ -174,6 +174,11 @@ Powermail event listeners
     Removes the submitted URLs from ``uppload_files`` after a successful
     submit.
 
+:php:`EHAERER\Uppload\EventListener\TrackSubmittedUploads`
+    Listens to the same event. Marks the uploads of the submitted form as
+    submitted in ``tx_uppload_upload``, with the uid of the mail if Powermail
+    stored it.
+
 ..  _developer-viewhelper:
 
 Services
@@ -206,6 +211,9 @@ All classes with dependencies are services (constructor injection, see
 :php:`EHAERER\Uppload\Session\UploadSession`
     Reads and changes the session data (see :ref:`developer-session`).
 
+:php:`EHAERER\Uppload\Domain\Repository\UploadRepository`
+    Tracked uploads (table ``tx_uppload_upload``) for the cleanup command.
+
 The middleware :php:`EHAERER\Uppload\Middleware\Upload` only routes the
 requests to the service and creates the JSON responses.
 
@@ -214,7 +222,34 @@ Cleanup command
 
 The console command ``uppload:cleanup``
 (:php:`EHAERER\Uppload\Command\CleanupCommand`, see
-:ref:`administration-cleanup`) uses the service
+:ref:`administration-cleanup`) works with the table ``tx_uppload_upload``
+(:php:`EHAERER\Uppload\Domain\Repository\UploadRepository`). Its fields are
+generated from the TCA (:file:`Configuration/TCA/tx_uppload_upload.php`),
+:file:`ext_tables.sql` only adds the indexes. The records are stored on the
+root level (pid 0) and are hidden and read-only in the backend.
+
+..  list-table::
+    :header-rows: 1
+    :widths: 20 80
+
+    *   -   Field
+        -   Content
+    *   -   ``crdate``
+        -   Time of the upload
+    *   -   ``file``
+        -   Uid of the ``sys_file`` record
+    *   -   ``folder``
+        -   Combined identifier of the upload folder, for example
+            ``1:/form_uploads/``; files moved out of it are never deleted
+    *   -   ``url``, ``url_hash``
+        -   URL returned to the upload dialog (value of the form field) and
+            its SHA1 hash
+    *   -   ``submitted``
+        -   Time of the form submit, ``0`` = never submitted
+    *   -   ``mail``
+        -   Uid of the stored Powermail mail, ``0`` = not stored
+
+For the option ``--untracked`` it uses the service
 :php:`EHAERER\Uppload\Service\OrphanedUploadFinder`. It collects the values of
 all answers of not deleted mails (table ``tx_powermail_domain_model_answer``)
 that contain the URL path of the upload folder, for example

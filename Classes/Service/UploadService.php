@@ -11,6 +11,7 @@ namespace EHAERER\Uppload\Service;
  * LICENSE.txt file that was distributed with this source code.
  */
 
+use EHAERER\Uppload\Domain\Repository\UploadRepository;
 use EHAERER\Uppload\Exception\AuthenticationException;
 use EHAERER\Uppload\Exception\AuthorizationException;
 use EHAERER\Uppload\Exception\InvalidArgument;
@@ -26,6 +27,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
 use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Validation\ResultException;
@@ -45,6 +47,7 @@ final class UploadService
         private readonly UploadToken $uploadToken,
         private readonly CacheStorage $rateLimiterStorage,
         private readonly ImageReencoder $imageReencoder,
+        private readonly UploadRepository $uploadRepository,
     ) {}
 
     /**
@@ -85,7 +88,7 @@ final class UploadService
         try {
             $this->validateFile($temporaryPath, $request->fileName);
             $reencodedPath = $this->reencodeImage($temporaryPath);
-            $fileUrl = $this->addFile($reencodedPath ?? $temporaryPath, $this->getTargetFolder($uploadFolder), $request);
+            $file = $this->addFile($reencodedPath ?? $temporaryPath, $this->getTargetFolder($uploadFolder), $request);
         } finally {
             // FAL moves the added file; copies that were not added (validation failed) are removed here
             foreach ([$isCopy ? $temporaryPath : null, $reencodedPath] as $path) {
@@ -94,6 +97,10 @@ final class UploadService
                 }
             }
         }
+
+        $fileUrl = $this->getFileUrl($file, $request);
+        // Tracked for the command uppload:cleanup (submitted with a form? stored mail?)
+        $this->uploadRepository->add($file->getUid(), $uploadFolder->getCombinedIdentifier(), $fileUrl, time());
 
         if ($this->extensionSettings->isSaveSessionEnabled()) {
             // Checked on form submit (see EventListener\ValidateImageUploadFields)
@@ -346,14 +353,14 @@ final class UploadService
     }
 
     /**
-     * Add the validated file to the folder via FAL (file is indexed, FAL events are dispatched) and return its URL.
+     * Add the validated file to the folder via FAL (file is indexed, FAL events are dispatched).
      *
      * The file gets a random name (setting "random_file_name") or the sanitized client file name; an existing file name
      * gets a number appended (FAL DuplicationBehavior::RENAME).
      *
      * @param string $temporaryPath Local file with the validated content (moved into the storage)
      */
-    private function addFile(string $temporaryPath, Folder $targetFolder, UploadRequest $request): string
+    private function addFile(string $temporaryPath, Folder $targetFolder, UploadRequest $request): File
     {
         try {
             $file = $targetFolder->getStorage()->addFile(
@@ -373,6 +380,14 @@ final class UploadService
             throw new InvalidArgument\InvalidUploadDirectoryException('Failed to add uploaded file.', 3861047218, $exception);
         }
 
+        return $file;
+    }
+
+    /**
+     * Absolute public URL of the added file (value of the form field).
+     */
+    private function getFileUrl(File $file, UploadRequest $request): string
+    {
         $publicUrl = (string)$file->getPublicUrl();
         if ($publicUrl === '') {
             throw new InvalidArgument\InvalidUploadDirectoryException('Uploaded file has no public URL.', 3861047219);
