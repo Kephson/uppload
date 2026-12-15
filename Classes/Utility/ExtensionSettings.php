@@ -63,7 +63,7 @@ final class ExtensionSettings
     }
 
     /**
-     * Whether uploaded file URLs and error messages are stored in the frontend user session. Defaults to true if the
+     * Whether uploaded file URLs are stored in the frontend user session. Defaults to true if the
      * setting is missing. Required to validate image upload fields on form submit.
      */
     public function isSaveSessionEnabled(): bool

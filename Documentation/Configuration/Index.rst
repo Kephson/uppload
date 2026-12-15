@@ -50,8 +50,7 @@ apply to all sites of the installation.
     :type: boolean
     :default: 1
 
-    Store the URLs of uploaded images and upload error messages in the
-    frontend user session.
+    Store the URLs of uploaded images in the frontend user session.
 
     The setting is required for the check on form submit: the value of an
     image upload field must be the URL of an image uploaded in the same

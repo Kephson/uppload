@@ -93,6 +93,21 @@ final class UploadTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function rejectedUploadOfVisitorCreatesNoSession(): void
+    {
+        $frontendUser = $this->createFrontendUser(0);
+        $request = $this->createRequest('POST', $this->createImageFile('photo.png'))
+            ->withAttribute('frontend.user', $frontendUser);
+
+        $response = $this->process($request);
+
+        self::assertSame(403, $response->getStatusCode());
+        // no session data, so TYPO3 does not persist an anonymous session (one per request without cookie otherwise)
+        self::assertSame([], $frontendUser->getSession()->getData());
+        self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('fe_sessions')->count('*', 'fe_sessions', []));
+    }
+
+    #[Test]
     public function uploadWithoutLoginIsRejectedByDefault(): void
     {
         $response = $this->process($this->createRequest('POST', $this->createImageFile('photo.png'), $this->createToken(0)));
@@ -219,11 +234,14 @@ final class UploadTest extends FunctionalTestCase
         return new UploadedFile($path, (int)filesize($path), UPLOAD_ERR_OK, $clientFileName, 'image/png');
     }
 
-    private function createFrontendUser(): FrontendUserAuthentication
+    /**
+     * Frontend user authentication with a new session; $userId 0 = visitor who is not logged in.
+     */
+    private function createFrontendUser(int $userId = self::FRONTEND_USER_ID): FrontendUserAuthentication
     {
         $frontendUser = new FrontendUserAuthentication();
         $frontendUser->initializeUserSessionManager();
-        $frontendUser->user = ['uid' => self::FRONTEND_USER_ID, 'username' => 'tester'];
+        $frontendUser->user = $userId > 0 ? ['uid' => $userId, 'username' => 'tester'] : null;
         $session = new \ReflectionProperty($frontendUser, 'userSession');
         $session->setValue($frontendUser, UserSession::createNonFixated(bin2hex(random_bytes(16))));
 

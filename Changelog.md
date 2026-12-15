@@ -24,7 +24,7 @@ rewritten, so please read the breaking changes before updating.
   passed as `data-lang` (label `dialog_language`, replaces the label `javascript_bundle`).
 - On form submit, the value of an image upload field must be a file uploaded in the same frontend session (setting
   `save_session`); other values are rejected with a validation error.
-- The session keys for uploaded files and messages are now fixed (`uppload_files`, `uppload_messages`).
+- The session key for uploaded files is now fixed (`uppload_files`); upload errors are no longer stored in the session.
 - Removed: chunked uploads (Plupload), the per-user upload subdirectory, the signal slot `Signal/SaveImage` and unused
   exception classes.
 
@@ -72,6 +72,8 @@ rewritten, so please read the breaking changes before updating.
   without known MIME types are rejected while `check_mime` is enabled.
 - File types that can contain active content (SVG, HTML, XML, JavaScript) are always rejected.
 - Uploads require a valid upload token and are rate limited.
+- Rejected upload requests no longer create a frontend session (the error was stored in the session of every request,
+  also without upload token and before the rate limit).
 
 ## [1.0.0] – 2023-01-28
 

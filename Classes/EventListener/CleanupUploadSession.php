@@ -16,7 +16,7 @@ use In2code\Powermail\Events\FormControllerCreateActionAfterSubmitViewEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
- * After a successful submit, the submitted image URLs can not be used again and stored error messages are cleared.
+ * After a successful submit, the submitted image URLs can not be used again.
  */
 #[AsEventListener(identifier: 'uppload/cleanup-upload-session')]
 final class CleanupUploadSession
@@ -39,6 +39,5 @@ final class CleanupUploadSession
 
         $urls = array_map(static fn($answer): string => $answer->getValue(), $this->getImageUploadAnswers($event->getMail()));
         $uploadSession->removeUploadedFileUrls($urls);
-        $uploadSession->clearMessages();
     }
 }

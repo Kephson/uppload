@@ -131,17 +131,14 @@ Session data
 ============
 
 If :confval:`save_session <uppload-save-session>` is enabled, the middleware
-stores the following lists in the frontend user session (the last 50 entries
-each):
+stores the URLs of the uploaded images (same value as in the response) in the
+frontend user session, key ``uppload_files`` (the last 50 entries).
 
-``uppload_files``
-    URLs of the uploaded images (same value as in the response).
-
-``uppload_messages``
-    Error messages of failed uploads.
+Errors are never stored in the session: rejected requests (for example without
+upload token) must not create a frontend session.
 
 The class :php:`EHAERER\Uppload\Session\UploadSession` reads and changes
-these lists (constants ``KEY_FILES``, ``KEY_MESSAGES``, ``MAX_ENTRIES``).
+this list (constants ``KEY_FILES``, ``MAX_ENTRIES``).
 
 ..  _developer-events:
 
@@ -157,8 +154,8 @@ Powermail event listeners
 :php:`EHAERER\Uppload\EventListener\CleanupUploadSession`
     Listens to
     :php:`In2code\Powermail\Events\FormControllerCreateActionAfterSubmitViewEvent`.
-    Removes the submitted URLs from ``uppload_files`` and clears
-    ``uppload_messages`` after a successful submit.
+    Removes the submitted URLs from ``uppload_files`` after a successful
+    submit.
 
 ..  _developer-viewhelper:
 

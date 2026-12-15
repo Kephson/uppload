@@ -2,7 +2,7 @@
 frontend_user_required = 1
 # cat=uppload; type=string; label=Upload folder: Folder as combined identifier <storage uid>:<folder>, e.g. 1:form_uploads (storage must be public and local). A missing folder is created with the first upload.
 upload_path = 1:form_uploads
-# cat=uppload; type=boolean; label=Save uploads in session: Store uploaded file URLs and error messages in the frontend user session. Required to check on form submit that the image was uploaded in the same session (recommended).
+# cat=uppload; type=boolean; label=Save uploads in session: Store the URLs of uploaded files in the frontend user session. Required to check on form submit that the image was uploaded in the same session (recommended).
 save_session = 1
 # cat=uppload; type=string; label=Allowed file extensions: Comma-separated. The upload dialog offers the matching image types and converts images to JPEG (PNG with transparency), WebP or PNG before the upload, so keep jpg and png allowed.
 file_extensions = jpg,png,jpeg

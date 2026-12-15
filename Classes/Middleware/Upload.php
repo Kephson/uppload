@@ -16,7 +16,6 @@ use EHAERER\Uppload\Exception\InvalidArgument;
 use EHAERER\Uppload\Exception\InvalidArgumentException;
 use EHAERER\Uppload\Service\UploadRequest;
 use EHAERER\Uppload\Service\UploadService;
-use EHAERER\Uppload\Utility\ExtensionSettings;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -49,10 +48,7 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
      */
     public const TOKEN_REQUEST_VALUE = 'token';
 
-    public function __construct(
-        private readonly UploadService $uploadService,
-        private readonly ExtensionSettings $extensionSettings,
-    ) {}
+    public function __construct(private readonly UploadService $uploadService) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
@@ -111,7 +107,7 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
                 'token' => $this->uploadService->createToken($uploadRequest),
             ]);
         } catch (\Throwable $exception) {
-            return $this->getErrorResponse($exception, $uploadRequest, false);
+            return $this->getErrorResponse($exception, $uploadRequest);
         }
     }
 
@@ -123,24 +119,19 @@ final class Upload implements MiddlewareInterface, LoggerAwareInterface
     }
 
     /**
-     * Error response with the status code of the exception; server errors are logged, messages optionally stored in
-     * the session.
+     * Error response with the status code of the exception; server errors are logged.
+     *
+     * Errors are never stored in the session: that would create a frontend session for every rejected request (also
+     * without token and before the rate limit).
      */
-    private function getErrorResponse(\Throwable $exception, UploadRequest $uploadRequest, bool $storeInSession = true): ResponseInterface
+    private function getErrorResponse(\Throwable $exception, UploadRequest $uploadRequest): ResponseInterface
     {
         $status = $this->getStatusCode($exception);
         if ($status >= 500) {
             $this->logger?->error('Upload failed: ' . $exception->getMessage(), ['exception' => $exception]);
         }
 
-        $payload = $this->getErrorPayload($exception, $uploadRequest);
-        if ($storeInSession && $this->extensionSettings->isSaveSessionEnabled()) {
-            $message = $payload['error'];
-            unset($message['code']);
-            $uploadRequest->getUploadSession()?->addMessage($message);
-        }
-
-        $response = $this->getResponse($payload, $status);
+        $response = $this->getResponse($this->getErrorPayload($exception, $uploadRequest), $status);
         if ($exception instanceof InvalidArgument\RateLimitExceededException && $exception->retryAfter > 0) {
             $response = $response->withHeader('Retry-After', (string)$exception->retryAfter);
         }
